@@ -55,6 +55,15 @@
     ANCHORED: 'anchored',
   });
 
+  // Five-tier progressive physical evolution inside each creature's milestone band.
+  const EVOLUTION_TIERS = Object.freeze([
+    Object.freeze({ tier: 1, name: 'Awakening', scale: 0.78, detail: 1, auraAlpha: 0.28 }),
+    Object.freeze({ tier: 2, name: 'Evolved', scale: 0.89, detail: 2, auraAlpha: 0.42 }),
+    Object.freeze({ tier: 3, name: 'Ascendant', scale: 1.0, detail: 3, auraAlpha: 0.56 }),
+    Object.freeze({ tier: 4, name: 'Legendary', scale: 1.11, detail: 4, auraAlpha: 0.72 }),
+    Object.freeze({ tier: 5, name: 'Mythical Apex', scale: 1.22, detail: 5, auraAlpha: 0.9 }),
+  ]);
+
   const CREATURES = Object.freeze([
     Object.freeze({
       id: 'baby-griffin',
@@ -63,6 +72,16 @@
       displayName: 'Baby Griffin',
       classification: 'Mythic Companion',
       locomotion: LOCOMOTION.FLYER,
+      personality: 'curious_playful',
+      anatomy3d: Object.freeze({
+        archetype: 'griffin',
+        baseHeads: 1,
+        wingPairs: 1,
+        legs: 4,
+        hasTail: true,
+        breathType: null,
+        accentLight: '#FDE68A',
+      }),
       requiredSolved: 0,
       energyPrimary: '#806000',
       energyAccent: '#D4AF37',
@@ -110,6 +129,16 @@
       displayName: 'Phoenix',
       classification: 'Solar Avian',
       locomotion: LOCOMOTION.FLYER,
+      personality: 'radiant_fierce',
+      anatomy3d: Object.freeze({
+        archetype: 'phoenix',
+        baseHeads: 1,
+        wingPairs: 1,
+        legs: 2,
+        hasTail: true,
+        breathType: 'flame',
+        accentLight: '#FDBA74',
+      }),
       requiredSolved: 250,
       energyPrimary: '#9A3412',
       energyAccent: '#F97316',
@@ -157,6 +186,16 @@
       displayName: 'Hydra',
       classification: 'Venomous Sovereign',
       locomotion: LOCOMOTION.ANCHORED,
+      personality: 'cunning_territorial',
+      anatomy3d: Object.freeze({
+        archetype: 'hydra',
+        baseHeads: 2,
+        maxHeads: 6,
+        legs: 0,
+        hasTail: true,
+        breathType: 'venom',
+        accentLight: '#6EE7B7',
+      }),
       requiredSolved: 500,
       energyPrimary: '#065F46',
       energyAccent: '#10B981',
@@ -202,6 +241,16 @@
       displayName: 'Kraken',
       classification: 'Abyssal Terror',
       locomotion: LOCOMOTION.ANCHORED,
+      personality: 'ancient_abyssal',
+      anatomy3d: Object.freeze({
+        archetype: 'kraken',
+        baseTentacles: 4,
+        maxTentacles: 8,
+        legs: 0,
+        hasTail: false,
+        breathType: 'vortex',
+        accentLight: '#67E8F9',
+      }),
       requiredSolved: 1000,
       energyPrimary: '#0E4F66',
       energyAccent: '#06B6D4',
@@ -247,6 +296,16 @@
       displayName: 'King Kong',
       classification: 'Apex Primate',
       locomotion: LOCOMOTION.WALKER,
+      personality: 'primal_aggressive',
+      anatomy3d: Object.freeze({
+        archetype: 'ape',
+        baseHeads: 1,
+        arms: 2,
+        legs: 2,
+        hasTail: false,
+        breathType: null,
+        accentLight: '#FCD34D',
+      }),
       requiredSolved: 1500,
       energyPrimary: '#78350F',
       energyAccent: '#D97706',
@@ -293,6 +352,17 @@
       displayName: 'Godzilla',
       classification: 'Atomic Kaiju',
       locomotion: LOCOMOTION.WALKER,
+      personality: 'colossal_ancient',
+      anatomy3d: Object.freeze({
+        archetype: 'kaiju',
+        baseHeads: 1,
+        baseSpines: 3,
+        maxSpines: 7,
+        legs: 2,
+        hasTail: true,
+        breathType: 'atomic',
+        accentLight: '#BAE6FD',
+      }),
       requiredSolved: 2000,
       energyPrimary: '#075985',
       energyAccent: '#38BDF8',
@@ -339,6 +409,16 @@
       displayName: 'War Titan',
       classification: 'Colossal Sentinel',
       locomotion: LOCOMOTION.WALKER,
+      personality: 'stoic_martial',
+      anatomy3d: Object.freeze({
+        archetype: 'titan',
+        baseHeads: 1,
+        arms: 2,
+        legs: 2,
+        hasWeapon: true,
+        breathType: 'shockwave',
+        accentLight: '#FDA4AF',
+      }),
       requiredSolved: 2500,
       energyPrimary: '#7F1D1D',
       energyAccent: '#E11D48',
@@ -384,6 +464,16 @@
       displayName: 'Leviathan',
       classification: 'Oceanic Deity',
       locomotion: LOCOMOTION.SWIMMER,
+      personality: 'fluid_majestic',
+      anatomy3d: Object.freeze({
+        archetype: 'serpent',
+        baseSegments: 7,
+        maxSegments: 12,
+        legs: 0,
+        hasTail: true,
+        breathType: 'tidal',
+        accentLight: '#7DD3FC',
+      }),
       requiredSolved: 3000,
       energyPrimary: '#0C4A6E',
       energyAccent: '#0EA5E9',
@@ -429,6 +519,16 @@
       displayName: 'Behemoth',
       classification: 'Earthshaker',
       locomotion: LOCOMOTION.WALKER,
+      personality: 'unstoppable_heavy',
+      anatomy3d: Object.freeze({
+        archetype: 'behemoth',
+        baseHeads: 1,
+        legs: 4,
+        baseHorns: 2,
+        hasTail: true,
+        breathType: 'quake',
+        accentLight: '#FEF08A',
+      }),
       requiredSolved: 3500,
       energyPrimary: '#713F12',
       energyAccent: '#EAB308',
@@ -474,6 +574,16 @@
       displayName: 'Cosmic Dragon',
       classification: 'Astral Wyrm',
       locomotion: LOCOMOTION.FLYER,
+      personality: 'celestial_wise',
+      anatomy3d: Object.freeze({
+        archetype: 'dragon',
+        baseHeads: 1,
+        wingPairs: 1,
+        legs: 4,
+        hasTail: true,
+        breathType: 'cosmic',
+        accentLight: '#C7D2FE',
+      }),
       requiredSolved: 4000,
       energyPrimary: '#312E81',
       energyAccent: '#818CF8',
@@ -520,6 +630,16 @@
       displayName: 'World Eater',
       classification: 'Void Devourer',
       locomotion: LOCOMOTION.FLOATER,
+      personality: 'apocalyptic_dread',
+      anatomy3d: Object.freeze({
+        archetype: 'world_eater',
+        baseHeads: 1,
+        wingPairs: 1,
+        baseRings: 1,
+        hasTail: false,
+        breathType: 'void',
+        accentLight: '#E9D5FF',
+      }),
       requiredSolved: 4500,
       energyPrimary: '#51216F',
       energyAccent: '#A855F7',
@@ -564,6 +684,18 @@
       displayName: 'The Eternal God',
       classification: 'Supreme Entity',
       locomotion: LOCOMOTION.FLOATER,
+      personality: 'divine_serene',
+      anatomy3d: Object.freeze({
+        archetype: 'celestial',
+        baseHeads: 1,
+        wingPairs: 1,
+        maxWingPairs: 2,
+        baseRings: 1,
+        maxRings: 3,
+        hasTail: false,
+        breathType: 'divine',
+        accentLight: '#FEF9C3',
+      }),
       requiredSolved: 5000,
       energyPrimary: '#4C1D95',
       energyAccent: '#FDE68A',
@@ -633,6 +765,31 @@
   }
 
   /**
+   * Compute the 5-tier progressive physical evolution form (1: Awakening -> 5: Mythical Apex)
+   * inside the active creature's milestone band. Never alters unlock thresholds.
+   */
+  function computeEvolutionTier(lifetimeUniqueSolved, creature) {
+    const solved = sanitizeSolvedCount(lifetimeUniqueSolved);
+    if (!creature) return EVOLUTION_TIERS[0];
+    const next = CREATURES.find((c) => c.level === creature.level + 1) || null;
+    if (!next) {
+      // Final level (Eternal God) at max unlocked threshold achieves Mythical Apex immediately.
+      return { ...EVOLUTION_TIERS[4], subProgressPct: 100 };
+    }
+    if (solved >= next.requiredSolved) {
+      // Older unlocked creature equipped by a higher-level player displays in its Apex form!
+      return { ...EVOLUTION_TIERS[4], subProgressPct: 100 };
+    }
+    const span = Math.max(1, next.requiredSolved - creature.requiredSolved);
+    const ratio = Math.min(1, Math.max(0, (solved - creature.requiredSolved) / span));
+    const idx = Math.min(4, Math.floor(ratio * 5));
+    return {
+      ...EVOLUTION_TIERS[idx],
+      subProgressPct: Math.round(ratio * 100),
+    };
+  }
+
+  /**
    * Compute full evolution progression state from lifetime unique solved problems.
    */
   function computeEvolution(lifetimeUniqueSolved, selectedCreatureId = null) {
@@ -668,12 +825,15 @@
         ? CREATURE_BY_ID[selectedCreatureId]
         : current;
 
+    const activeTier = computeEvolutionTier(solved, active);
+
     return {
       lifetimeUniqueSolved: solved,
       evolutionLevel: current.level,
       totalLevels: CREATURES.length,
       highestUnlocked: current,
       active,
+      activeTier,
       next,
       remaining,
       progressPct,
@@ -684,11 +844,13 @@
   return Object.freeze({
     STATES,
     LOCOMOTION,
+    EVOLUTION_TIERS,
     CREATURES,
     CREATURE_BY_ID,
     getCreatureById,
     isCreatureUnlocked,
     getUnlockedCreatures,
+    computeEvolutionTier,
     computeEvolution,
   });
 });

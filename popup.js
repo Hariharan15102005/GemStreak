@@ -7,7 +7,7 @@
   'use strict';
 
   const GS = globalThis.GemStreak;
-  const { constants, dateUtils, achievementEngine, creatures, creatureArt, creatureBehaviour, soundManager } = GS;
+  const { constants, dateUtils, achievementEngine, creatures, creatureArt, creature3d, creatureBehaviour, soundManager } = GS;
   const { MESSAGES, TIER_BY_ID } = constants;
 
   const els = {
@@ -108,6 +108,7 @@
   let currentState = null;
   let isSyncing = false;
   let showcaseController = null;
+  let showcaseRenderer3d = null;
   let showcaseCreatureId = null;
   let popupSound = soundManager ? soundManager.createSoundManager(constants.DEFAULT_SETTINGS) : null;
 
@@ -247,13 +248,14 @@
 
   function renderShowcase(evolution, settings) {
     const creature = evolution.active;
+    const tierObj = evolution.activeTier || { tier: 1, name: 'Awakening' };
     document.documentElement.style.setProperty('--creature-primary', creature.energyPrimary);
     document.documentElement.style.setProperty('--creature-accent', creature.energyAccent);
     document.documentElement.style.setProperty('--creature-glow', creature.energyGlow);
 
     els.headerLevelPill.textContent = `LVL ${evolution.evolutionLevel} / ${evolution.totalLevels}`;
     els.showcaseName.textContent = creature.name;
-    els.showcaseClass.textContent = creature.classification;
+    els.showcaseClass.textContent = `${creature.classification} · ${tierObj.name}`;
     els.showcaseActionTag.textContent = creature.signatureName;
 
     // Status panel
@@ -272,11 +274,32 @@
     if (popupSound) popupSound.updateSettings(settings);
 
     if (showcaseCreatureId !== creature.id || !showcaseController) {
+      if (showcaseRenderer3d) {
+        showcaseRenderer3d.destroy();
+        showcaseRenderer3d = null;
+      }
       if (showcaseController) showcaseController.destroy();
       showcaseCreatureId = creature.id;
-      els.showcaseStage.innerHTML =
-        (reducedEffects ? '' : buildShowcaseParticles(creature, particleIntensity)) +
-        creatureArt.renderCreatureSvg(creature.id, { size: 120 });
+      const host = document.createElement('div');
+      host.className = 'gs-creature-host3d';
+      els.showcaseStage.innerHTML = '';
+      els.showcaseStage.appendChild(host);
+
+      if (creature3d && typeof creature3d.mount === 'function') {
+        showcaseRenderer3d = creature3d.mount(host, creature, {
+          width: 128,
+          height: 124,
+          tier: tierObj.tier,
+          particleIntensity,
+          reducedEffects,
+        });
+      }
+      if (!showcaseRenderer3d) {
+        host.innerHTML =
+          (reducedEffects ? '' : buildShowcaseParticles(creature, particleIntensity)) +
+          creatureArt.renderCreatureSvg(creature.id, { size: 120 });
+      }
+
       showcaseController = creatureBehaviour.createController(els.showcaseStage, creature, {
         roaming: false, // Keep centered cleanly in popup showcase arena.
         interactive: settings.creatureInteractive !== false,
@@ -285,15 +308,24 @@
         soundManager: popupSound,
         onClickBurst: ({ creature: c, action, reducedEffects: red }) => {
           els.showcaseActionTag.textContent = action.label;
+          if (showcaseRenderer3d) {
+            showcaseRenderer3d.update({ state: 'SPECIAL_ACTION', tier: tierObj.tier, isRare: Boolean(action && action.isRare) });
+          }
           spawnShowcaseBurst(c, action, red);
         },
-        onStateChange: (nextState, c) => {
+        onStateChange: (nextState, c, action) => {
+          if (showcaseRenderer3d) {
+            showcaseRenderer3d.update({ state: nextState, tier: tierObj.tier, isRare: Boolean(action && action.isRare) });
+          }
           if (nextState !== 'SPECIAL_ACTION') {
             els.showcaseActionTag.textContent = c.signatureName;
           }
         },
       });
     } else {
+      if (showcaseRenderer3d) {
+        showcaseRenderer3d.update({ tier: tierObj.tier, reducedEffects });
+      }
       showcaseController.updateOptions({
         roaming: false,
         interactive: settings.creatureInteractive !== false,
@@ -638,10 +670,12 @@
   document.addEventListener('visibilitychange', () => {
     document.body.classList.toggle('is-paused', document.hidden);
     if (showcaseController) showcaseController.setPaused(document.hidden);
+    if (showcaseRenderer3d) showcaseRenderer3d.update({ paused: document.hidden });
     if (popupSound && document.hidden) popupSound.stopAmbient();
   });
 
   window.addEventListener('unload', () => {
+    if (showcaseRenderer3d) showcaseRenderer3d.destroy();
     if (showcaseController) showcaseController.destroy();
     if (popupSound) popupSound.dispose();
   });

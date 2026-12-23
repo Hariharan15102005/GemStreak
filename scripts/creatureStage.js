@@ -10,7 +10,14 @@
  */
 (function (root, factory) {
   const GS = root.GemStreak || {};
-  const api = factory(GS.creatures, GS.creatureArt, GS.creatureBehaviour, GS.soundManager, GS.storageManager);
+  const api = factory(
+    GS.creatures,
+    GS.creatureArt,
+    GS.creature3d,
+    GS.creatureBehaviour,
+    GS.soundManager,
+    GS.storageManager
+  );
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
@@ -19,6 +26,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (
   creaturesMod,
   creatureArt,
+  creature3d,
   creatureBehaviour,
   soundMod,
   storageManager
@@ -31,6 +39,8 @@
 
   let mountedEl = null;
   let controller = null;
+  let renderer3d = null;
+  let mountedTier = 1;
   let sound = null;
   let mountedCreatureId = null;
   let currentLayout = 'general';
@@ -158,6 +168,10 @@
   function unmount() {
     isMounting = false;
     flushPersist();
+    if (renderer3d) {
+      renderer3d.destroy();
+      renderer3d = null;
+    }
     if (controller) {
       controller.destroy();
       controller = null;
@@ -253,6 +267,7 @@
     }
 
     const creature = evolution.active;
+    const tierNumber = evolution.activeTier ? evolution.activeTier.tier : 1;
     const layout = detectPageLayout(pathname);
     currentLayout = layout;
     const allowedZones = getLayoutAllowedZones(layout, creature);
@@ -266,9 +281,13 @@
 
     // Preserve the SAME living creature instance across SPA route transitions!
     if (mountedEl && mountedCreatureId === creature.id && controller) {
+      mountedTier = tierNumber;
       applyLayoutClass(mountedEl, layout);
       controller.setAllowedZones(allowedZones);
       controller.updateOptions({ roaming, interactive, intensity, reducedEffects });
+      if (renderer3d) {
+        renderer3d.update({ tier: tierNumber, reducedEffects });
+      }
       if (snd && settings.ambientSoundEnabled && settings.soundEnabled && !settings.soundMuted) {
         snd.startAmbient(creature.soundProfile || creature.id);
       }
@@ -296,10 +315,29 @@
       actor.setAttribute('role', 'button');
       actor.setAttribute('tabindex', '0');
       actor.setAttribute('aria-label', 'Interact with companion');
-      actor.innerHTML =
-        `<div class="gs-stage-aura" aria-hidden="true"></div>` +
-        buildParticlesHtml(creature, particleIntensity, reducedEffects) +
-        creatureArt.renderCreatureSvg(creature.id, { size: 120, includeLabel: false });
+
+      const canvasHost = document.createElement('div');
+      canvasHost.className = 'gs-creature-host3d';
+      actor.innerHTML = `<div class="gs-stage-aura" aria-hidden="true"></div>`;
+      actor.appendChild(canvasHost);
+
+      // Prefer real-time 3D procedural skeletal renderer; gracefully fall back to SVG.
+      const size = layout === 'problem' ? 96 : layout === 'contest' || layout === 'submissions' ? 108 : 124;
+      mountedTier = tierNumber;
+      if (creature3d && typeof creature3d.mount === 'function') {
+        renderer3d = creature3d.mount(canvasHost, creature, {
+          width: size,
+          height: size,
+          tier: tierNumber,
+          particleIntensity,
+          reducedEffects,
+        });
+      }
+      if (!renderer3d) {
+        canvasHost.innerHTML =
+          buildParticlesHtml(creature, particleIntensity, reducedEffects) +
+          creatureArt.renderCreatureSvg(creature.id, { size: 120, includeLabel: false });
+      }
 
       stage.appendChild(actor);
       document.body.appendChild(stage);
@@ -321,8 +359,20 @@
         initialLastSpecialAt: saved ? saved.lastSpecialAt : undefined,
         skipEntrance: Boolean(saved),
         soundManager: snd,
-        onStateChange: () => schedulePersist(),
+        onStateChange: (nextState, _c, action) => {
+          if (renderer3d) {
+            renderer3d.update({
+              state: nextState,
+              tier: mountedTier,
+              isRare: Boolean(action && action.isRare),
+            });
+          }
+          schedulePersist();
+        },
         onClickBurst: ({ creature: c, action, reducedEffects: red }) => {
+          if (renderer3d) {
+            renderer3d.update({ state: 'SPECIAL_ACTION', tier: mountedTier, isRare: Boolean(action && action.isRare) });
+          }
           spawnClickBurst(actor, c, action, red);
         },
       });
@@ -399,6 +449,7 @@
 
   function setPaused(paused) {
     if (controller) controller.setPaused(paused);
+    if (renderer3d) renderer3d.update({ paused });
     if (sound && paused) sound.stopAmbient();
   }
 

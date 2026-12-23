@@ -387,3 +387,54 @@ test('global companion layout detection, safe zones, and persistent state hydrat
   );
   assert.deepEqual(manifest.content_scripts[0].matches, ['https://leetcode.com/*']);
 });
+
+test('5-tier progressive physical evolution grows anatomy and 3D math works with zero hardcoded names', () => {
+  const creature3d = require('../scripts/creature3d.js');
+
+  assert.equal(creatures.EVOLUTION_TIERS.length, 5);
+  assert.deepEqual(
+    creatures.EVOLUTION_TIERS.map((t) => t.name),
+    ['Awakening', 'Evolved', 'Ascendant', 'Legendary', 'Mythical Apex']
+  );
+
+  // Inside Godzilla's band (2000..2500): Tier 1 at 2000, Tier 3 at 2250, Tier 5 at 2450+.
+  const gz = creatures.getCreatureById('godzilla');
+  assert.equal(creatures.computeEvolutionTier(2000, gz).tier, 1);
+  assert.equal(creatures.computeEvolutionTier(2250, gz).tier, 3);
+  assert.equal(creatures.computeEvolutionTier(2450, gz).tier, 5);
+
+  // Verify genuine anatomical growth across Tier 1 -> Tier 5.
+  const hydra = creatures.getCreatureById('hydra');
+  assert.equal(creature3d.computeTierAnatomy(hydra, 1).headCount, 2);
+  assert.equal(creature3d.computeTierAnatomy(hydra, 5).headCount, 6);
+
+  const kraken = creatures.getCreatureById('kraken');
+  assert.equal(creature3d.computeTierAnatomy(kraken, 1).tentacleCount, 4);
+  assert.equal(creature3d.computeTierAnatomy(kraken, 5).tentacleCount, 8);
+
+  const godzillaT1 = creature3d.computeTierAnatomy(gz, 1);
+  const godzillaT5 = creature3d.computeTierAnatomy(gz, 5);
+  assert.ok(godzillaT5.spineCount > godzillaT1.spineCount);
+  assert.ok(godzillaT5.scale > godzillaT1.scale);
+
+  const leviathan = creatures.getCreatureById('leviathan');
+  assert.ok(creature3d.computeTierAnatomy(leviathan, 5).segmentCount > creature3d.computeTierAnatomy(leviathan, 1).segmentCount);
+
+  const eternal = creatures.getCreatureById('the-eternal-god');
+  assert.equal(creature3d.computeTierAnatomy(eternal, 1).ringCount, 1);
+  assert.equal(creature3d.computeTierAnatomy(eternal, 5).ringCount, 3);
+  assert.equal(creature3d.computeTierAnatomy(eternal, 5).wingPairs, 2);
+
+  // 3D rotation & perspective projection math.
+  const r = creature3d.rotate3D({ x: 10, y: 0, z: 0 }, Math.PI / 2, 0);
+  assert.ok(Math.abs(r.x) < 1e-6 && Math.abs(r.z - 10) < 1e-6);
+  const near = creature3d.project3D({ x: 20, y: 0, z: -40 }, 60, 60, 260, 1);
+  const far = creature3d.project3D({ x: 20, y: 0, z: 40 }, 60, 60, 260, 1);
+  assert.ok(near.sx > far.sx, 'closer points must project larger than farther points');
+
+  // Zero creature-id / creature-name branching inside creature3d.js (uses anatomy3d.archetype only).
+  const src3d = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'creature3d.js'), 'utf8');
+  assert.ok(!/creature\.id\s*===/.test(src3d), 'Must not branch on creature.id in creature3d.js');
+  assert.ok(!/creature\.name\s*===/.test(src3d), 'Must not branch on creature.name in creature3d.js');
+  assert.ok(src3d.includes('anatomy.archetype'));
+});
