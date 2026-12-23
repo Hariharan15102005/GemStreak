@@ -438,3 +438,64 @@ test('5-tier progressive physical evolution grows anatomy and 3D math works with
   assert.ok(!/creature\.name\s*===/.test(src3d), 'Must not branch on creature.name in creature3d.js');
   assert.ok(src3d.includes('anatomy.archetype'));
 });
+
+test('shared biomechanics module covers 10 locomotion profiles, 2-bone IK, wing folding, waves, multi-head AI & sleep poses', () => {
+  const bio = require('../scripts/biomechanics.js');
+
+  assert.equal(Object.keys(bio.LOCOMOTION_PROFILES).length, 10);
+  for (const c of creatures.CREATURES) {
+    assert.ok(Array.isArray(c.locomotionProfiles) && c.locomotionProfiles.length >= 1);
+    for (const pid of c.locomotionProfiles) {
+      assert.ok(bio.LOCOMOTION_PROFILES[pid], `Unknown locomotion profile ${pid} on ${c.id}`);
+    }
+    assert.ok(bio.SLEEP_POSES[c.sleepPose], `Unknown sleepPose ${c.sleepPose} on ${c.id}`);
+  }
+
+  // 2-bone IK preserves exact bone lengths & never outputs NaN even beyond max reach.
+  const ik = bio.solveTwoBoneIK({ x: 0, y: 0 }, { x: 100, y: 0 }, 12, 12, 1);
+  assert.ok(Number.isFinite(ik.joint.x) && Number.isFinite(ik.end.x));
+  const d1 = Math.hypot(ik.joint.x - ik.root.x, ik.joint.y - ik.root.y);
+  const d2 = Math.hypot(ik.end.x - ik.joint.x, ik.end.y - ik.joint.y);
+  assert.ok(Math.abs(d1 - 12) < 0.15);
+  assert.ok(Math.abs(d2 - 12) < 0.15);
+
+  // 3-joint wing folds noticeably during RESTING/sleep.
+  const openWing = bio.solveWingJoints({ x: 0, y: 0, z: 0 }, 1, 40, 0.2, 0);
+  const foldedWing = bio.solveWingJoints({ x: 0, y: 0, z: 0 }, 1, 40, 0.2, 1);
+  assert.ok(foldedWing.tip.x < openWing.tip.x * 0.5, 'folded wing tip should retract close to torso');
+
+  // Travelling wave chain generates N+1 ordered nodes and curls cleanly.
+  const straight = bio.solveWaveChain({ x: 0, y: 0, z: 0 }, 5, 8, 1.0, { amp: 6, curl: 0 });
+  const coiled = bio.solveWaveChain({ x: 0, y: 0, z: 0 }, 5, 8, 1.0, { amp: 6, curl: 0.8 });
+  assert.equal(straight.length, 6);
+  assert.notEqual(Math.round(straight[5].y), Math.round(coiled[5].y));
+
+  // Independent Hydra multi-head AI diverges while idle, closes eyes on sleep, opens jaws on attack.
+  const heads = bio.createHeadBrains(6, () => 0.3);
+  assert.equal(heads.length, 6);
+  assert.notEqual(heads[0].yaw, heads[5].yaw);
+  bio.stepHeadBrains(heads, 0.5, { sleeping: true });
+  assert.ok(heads.every((h) => h.eyeClosed === true));
+  bio.stepHeadBrains(heads, 0.5, { attacking: true });
+  assert.ok(heads.every((h) => h.jawOpen > 0.5));
+
+  // Gait solver alternates limbs when moving, freezes at 0 when idle.
+  const still = bio.solveGait('quadrupedal_walk', 1.2, false);
+  assert.ok(still.limbs.every((l) => l.swing === 0 && l.grounded));
+  const walk = bio.solveGait('quadrupedal_walk', 0.8, true);
+  assert.equal(walk.limbs.length, 4);
+  assert.ok(walk.limbs[0].swing !== walk.limbs[1].swing);
+
+  // Action preparation -> execution -> recovery envelope.
+  assert.equal(bio.evaluateActionPhase(0.1).stage, 'preparation');
+  assert.equal(bio.evaluateActionPhase(0.5).stage, 'execution');
+  assert.equal(bio.evaluateActionPhase(0.9).stage, 'recovery');
+
+  // Sleep envelope returns distinct parameters for bird_tuck vs tentacle_wrap.
+  assert.ok(bio.computeSleepEnvelope('bird_tuck', 1).headTuck > 0.5);
+  assert.ok(bio.computeSleepEnvelope('tentacle_wrap', 1).curl > 0.5);
+
+  // Zero hardcoded creature IDs inside biomechanics.js.
+  const bioSrc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'biomechanics.js'), 'utf8');
+  assert.ok(!/creature\.id\s*===/.test(bioSrc));
+});

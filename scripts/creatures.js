@@ -72,6 +72,8 @@
       displayName: 'Baby Griffin',
       classification: 'Mythic Companion',
       locomotion: LOCOMOTION.FLYER,
+      locomotionProfiles: Object.freeze(['avian_flight', 'quadrupedal_walk']),
+      sleepPose: 'bird_tuck',
       personality: 'curious_playful',
       anatomy3d: Object.freeze({
         archetype: 'griffin',
@@ -129,6 +131,8 @@
       displayName: 'Phoenix',
       classification: 'Solar Avian',
       locomotion: LOCOMOTION.FLYER,
+      locomotionProfiles: Object.freeze(['avian_flight', 'magical_floating']),
+      sleepPose: 'bird_tuck',
       personality: 'radiant_fierce',
       anatomy3d: Object.freeze({
         archetype: 'phoenix',
@@ -186,6 +190,8 @@
       displayName: 'Hydra',
       classification: 'Venomous Sovereign',
       locomotion: LOCOMOTION.ANCHORED,
+      locomotionProfiles: Object.freeze(['serpentine_slither']),
+      sleepPose: 'serpent_coil',
       personality: 'cunning_territorial',
       anatomy3d: Object.freeze({
         archetype: 'hydra',
@@ -241,6 +247,8 @@
       displayName: 'Kraken',
       classification: 'Abyssal Terror',
       locomotion: LOCOMOTION.ANCHORED,
+      locomotionProfiles: Object.freeze(['tentacle_locomotion', 'aquatic_undulation']),
+      sleepPose: 'tentacle_wrap',
       personality: 'ancient_abyssal',
       anatomy3d: Object.freeze({
         archetype: 'kraken',
@@ -296,6 +304,8 @@
       displayName: 'King Kong',
       classification: 'Apex Primate',
       locomotion: LOCOMOTION.WALKER,
+      locomotionProfiles: Object.freeze(['knuckle_walk', 'bipedal_walk']),
+      sleepPose: 'titan_crouch',
       personality: 'primal_aggressive',
       anatomy3d: Object.freeze({
         archetype: 'ape',
@@ -352,6 +362,8 @@
       displayName: 'Godzilla',
       classification: 'Atomic Kaiju',
       locomotion: LOCOMOTION.WALKER,
+      locomotionProfiles: Object.freeze(['heavy_titan_walk', 'bipedal_walk']),
+      sleepPose: 'titan_crouch',
       personality: 'colossal_ancient',
       anatomy3d: Object.freeze({
         archetype: 'kaiju',
@@ -409,6 +421,8 @@
       displayName: 'War Titan',
       classification: 'Colossal Sentinel',
       locomotion: LOCOMOTION.WALKER,
+      locomotionProfiles: Object.freeze(['heavy_titan_walk', 'bipedal_walk']),
+      sleepPose: 'titan_crouch',
       personality: 'stoic_martial',
       anatomy3d: Object.freeze({
         archetype: 'titan',
@@ -464,6 +478,8 @@
       displayName: 'Leviathan',
       classification: 'Oceanic Deity',
       locomotion: LOCOMOTION.SWIMMER,
+      locomotionProfiles: Object.freeze(['aquatic_undulation', 'serpentine_slither']),
+      sleepPose: 'serpent_coil',
       personality: 'fluid_majestic',
       anatomy3d: Object.freeze({
         archetype: 'serpent',
@@ -519,6 +535,8 @@
       displayName: 'Behemoth',
       classification: 'Earthshaker',
       locomotion: LOCOMOTION.WALKER,
+      locomotionProfiles: Object.freeze(['quadrupedal_walk', 'heavy_titan_walk']),
+      sleepPose: 'titan_crouch',
       personality: 'unstoppable_heavy',
       anatomy3d: Object.freeze({
         archetype: 'behemoth',
@@ -574,6 +592,8 @@
       displayName: 'Cosmic Dragon',
       classification: 'Astral Wyrm',
       locomotion: LOCOMOTION.FLYER,
+      locomotionProfiles: Object.freeze(['winged_reptilian_flight', 'quadrupedal_walk']),
+      sleepPose: 'serpent_coil',
       personality: 'celestial_wise',
       anatomy3d: Object.freeze({
         archetype: 'dragon',
@@ -630,6 +650,8 @@
       displayName: 'World Eater',
       classification: 'Void Devourer',
       locomotion: LOCOMOTION.FLOATER,
+      locomotionProfiles: Object.freeze(['heavy_titan_walk', 'magical_floating']),
+      sleepPose: 'celestial_meditation',
       personality: 'apocalyptic_dread',
       anatomy3d: Object.freeze({
         archetype: 'world_eater',
@@ -684,6 +706,8 @@
       displayName: 'The Eternal God',
       classification: 'Supreme Entity',
       locomotion: LOCOMOTION.FLOATER,
+      locomotionProfiles: Object.freeze(['magical_floating']),
+      sleepPose: 'celestial_meditation',
       personality: 'divine_serene',
       anatomy3d: Object.freeze({
         archetype: 'celestial',
