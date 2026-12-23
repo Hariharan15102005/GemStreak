@@ -1,0 +1,302 @@
+/* GemStreak — Scoped LeetCode page styles (heatmap cells, legend, tooltip, toast) */
+
+/* Customized SVG heatmap cells */
+svg rect[data-gemstreak-tier] {
+  transition: filter 160ms ease, stroke-width 160ms ease;
+}
+
+svg rect[data-gemstreak-tier]:hover {
+  stroke-width: 1.5px !important;
+  filter: drop-shadow(0 0 4px var(--gemstreak-glow, rgba(255, 255, 255, 0.25)));
+}
+
+svg rect[data-gemstreak-tier="gold"] {
+  fill: #806000 !important;
+  stroke: #D4AF37 !important;
+}
+
+svg rect[data-gemstreak-tier="diamond"] {
+  fill: #075477 !important;
+  stroke: #168AAD !important;
+}
+
+svg rect[data-gemstreak-tier="ruby"] {
+  fill: #780D2D !important;
+  stroke: #B51645 !important;
+}
+
+svg rect[data-gemstreak-tier="kryptonite"] {
+  fill: #14532D !important;
+  stroke: #22A447 !important;
+  filter: drop-shadow(0 0 2px rgba(34, 164, 71, 0.35));
+}
+
+svg rect[data-gemstreak-tier="kryptonite"]:hover {
+  stroke-width: 1.55px !important;
+  filter: drop-shadow(0 0 5px rgba(34, 164, 71, 0.65));
+}
+
+svg rect[data-gemstreak-tier="obsidian"] {
+  fill: #51216F !important;
+  stroke: #A855F7 !important;
+  filter: drop-shadow(0 0 3px rgba(168, 85, 247, 0.48));
+}
+
+svg rect[data-gemstreak-tier="obsidian"]:hover {
+  stroke-width: 1.7px !important;
+  filter: drop-shadow(0 0 7px rgba(168, 85, 247, 0.8));
+}
+
+/* Compact GemStreak Legend below the heatmap */
+.gemstreak-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-top: 10px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(17, 19, 24, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #C7CDD8;
+}
+
+.gemstreak-legend-brand {
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: #F3F4F6;
+}
+
+.gemstreak-legend-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.gemstreak-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .gemstreak-legend {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
+
+.gemstreak-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid transparent;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.gemstreak-legend-label {
+  color: #D1D5DB;
+  font-weight: 500;
+}
+
+.gemstreak-legend-meta {
+  font-size: 10px;
+  color: #8B93A4;
+}
+
+/* Non-blocking hover badge tooltip */
+.gemstreak-hover-tooltip {
+  position: fixed;
+  z-index: 2147483000;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(13, 15, 20, 0.96);
+  border: 1px solid var(--gemstreak-tip-accent, rgba(255, 255, 255, 0.16));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 11.5px;
+  color: #E5E7EB;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.gemstreak-hover-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.gemstreak-tip-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+
+.gemstreak-tip-tier {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-size: 10.5px;
+}
+
+.gemstreak-tip-sep {
+  color: #6B7280;
+}
+
+.gemstreak-tip-date {
+  color: #9CA3AF;
+}
+
+/* Achievement Unlock Toast */
+.gemstreak-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483500;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 280px;
+  max-width: 360px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: rgba(14, 16, 22, 0.96);
+  border: 1px solid var(--gs-accent, rgba(255, 255, 255, 0.14));
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.56),
+    0 0 22px var(--gs-glow, rgba(255, 255, 255, 0.08));
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #F3F4F6;
+  opacity: 0;
+  transform: translateY(14px) scale(0.98);
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+.gemstreak-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.gemstreak-toast--kryptonite {
+  background: linear-gradient(135deg, rgba(13, 24, 18, 0.98) 0%, rgba(20, 83, 45, 0.3) 100%);
+  box-shadow:
+    0 15px 38px rgba(0, 0, 0, 0.6),
+    0 0 24px rgba(34, 164, 71, 0.3),
+    inset 0 0 0 1px rgba(34, 164, 71, 0.22);
+}
+
+.gemstreak-toast--obsidian {
+  background: linear-gradient(135deg, rgba(19, 10, 28, 0.98) 0%, rgba(81, 33, 111, 0.44) 100%);
+  border-color: #A855F7;
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.68),
+    0 0 32px rgba(168, 85, 247, 0.42),
+    inset 0 0 0 1px rgba(168, 85, 247, 0.32);
+}
+
+.gemstreak-toast--obsidian::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 18%,
+    rgba(168, 85, 247, 0.26) 46%,
+    rgba(216, 180, 254, 0.14) 54%,
+    transparent 82%
+  );
+  transform: translateX(-130%);
+  animation: gemstreak-obsidian-shimmer 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s 2 forwards;
+}
+
+@keyframes gemstreak-obsidian-shimmer {
+  to {
+    transform: translateX(130%);
+  }
+}
+
+.gemstreak-toast-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--gs-accent, rgba(255, 255, 255, 0.12));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gemstreak-toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.gemstreak-toast-eyebrow {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #9CA3AF;
+  margin-bottom: 2px;
+}
+
+.gemstreak-toast-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--gs-text, #F3F4F6);
+}
+
+.gemstreak-toast-sub {
+  font-size: 11.5px;
+  color: #C7CDD8;
+  margin-top: 2px;
+}
+
+.gemstreak-toast-close {
+  border: none;
+  background: transparent;
+  color: #6B7280;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: color 120ms ease, background 120ms ease;
+}
+
+.gemstreak-toast-close:hover {
+  color: #F3F4F6;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  svg rect[data-gemstreak-tier],
+  .gemstreak-hover-tooltip,
+  .gemstreak-toast {
+    transition: none !important;
+  }
+
+  .gemstreak-toast--obsidian::after {
+    animation: none !important;
+    display: none;
+  }
+}

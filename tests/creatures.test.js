@@ -1,0 +1,324 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const creatures = require('../scripts/creatures.js');
+const creatureArt = require('../scripts/creatureArt.js');
+const creatureBehaviour = require('../scripts/creatureBehaviour.js');
+const soundManagerMod = require('../scripts/soundManager.js');
+
+test('all 23 exact evolution milestone boundaries match mandatory configuration', () => {
+  const cases = [
+    [0, 'baby-griffin', 1],
+    [249, 'baby-griffin', 1],
+    [250, 'phoenix', 2],
+    [499, 'phoenix', 2],
+    [500, 'hydra', 3],
+    [999, 'hydra', 3],
+    [1000, 'kraken', 4],
+    [1499, 'kraken', 4],
+    [1500, 'king-kong', 5],
+    [1999, 'king-kong', 5],
+    [2000, 'godzilla', 6],
+    [2499, 'godzilla', 6],
+    [2500, 'war-titan', 7],
+    [2999, 'war-titan', 7],
+    [3000, 'leviathan', 8],
+    [3499, 'leviathan', 8],
+    [3500, 'behemoth', 9],
+    [3999, 'behemoth', 9],
+    [4000, 'cosmic-dragon', 10],
+    [4499, 'cosmic-dragon', 10],
+    [4500, 'world-eater', 11],
+    [4999, 'world-eater', 11],
+    [5000, 'the-eternal-god', 12],
+  ];
+
+  assert.equal(creatures.CREATURES.length, 12);
+  for (const [solved, expectedId, expectedLevel] of cases) {
+    const evo = creatures.computeEvolution(solved);
+    assert.equal(evo.highestUnlocked.id, expectedId, `solved=${solved}`);
+    assert.equal(evo.evolutionLevel, expectedLevel, `level for solved=${solved}`);
+  }
+});
+
+test('exact status panel example: 2,250 -> Godzilla (6/12) -> War Titan (250 left, 50%)', () => {
+  const evo = creatures.computeEvolution(2250);
+  assert.equal(evo.active.id, 'godzilla');
+  assert.equal(evo.active.name, 'GODZILLA');
+  assert.equal(evo.evolutionLevel, 6);
+  assert.equal(evo.totalLevels, 12);
+  assert.equal(evo.next.id, 'war-titan');
+  assert.equal(evo.next.name, 'WAR TITAN');
+  assert.equal(evo.remaining, 250);
+  assert.equal(evo.progressPct, 50);
+  assert.equal(evo.unlockedIds.length, 6);
+  assert.equal(creatures.computeEvolution(5000).next, null);
+  assert.equal(creatures.computeEvolution(5000).progressPct, 100);
+});
+
+test('locked creatures cannot be equipped via computeEvolution', () => {
+  const evo = creatures.computeEvolution(400, 'godzilla');
+  assert.equal(evo.highestUnlocked.id, 'phoenix');
+  assert.equal(evo.active.id, 'phoenix');
+  assert.equal(creatures.isCreatureUnlocked('hydra', 499), false);
+  assert.equal(creatures.isCreatureUnlocked('hydra', 500), true);
+
+  const custom = creatures.computeEvolution(2250, 'baby-griffin');
+  assert.equal(custom.highestUnlocked.id, 'godzilla');
+  assert.equal(custom.active.id, 'baby-griffin');
+});
+
+test('all 12 creatures render distinct unlocked SVGs and locked silhouettes', () => {
+  const seen = new Set();
+  for (const c of creatures.CREATURES) {
+    const unlocked = creatureArt.renderCreatureSvg(c.id, { locked: false, size: 120 });
+    const locked = creatureArt.renderCreatureSvg(c.id, { locked: true, size: 120 });
+    assert.ok(unlocked.startsWith('<svg ') && unlocked.includes('</svg>'));
+    assert.ok(locked.includes('is-locked-silhouette'));
+    const geoKey = unlocked.replace(new RegExp(c.id, 'g'), 'ID').replace(/#[0-9A-Fa-f]{3,6}/g, '#CLR');
+    assert.ok(!seen.has(geoKey), `Duplicate geometry on ${c.id}`);
+    seen.add(geoKey);
+  }
+  assert.equal(seen.size, 12);
+
+  // Verify Godzilla atomic dorsal glow is dim during normal idle and only charges during SPECIAL_ACTION/INTERACTING.
+  const css = fs.readFileSync(path.join(__dirname, '..', 'creatures.css'), 'utf8');
+  assert.match(css, /\.gs-svg-godzilla:not\(\.is-locked-silhouette\)\s+\.c-dorsal\s*\{[^}]*opacity:\s*0\.38/);
+  assert.match(css, /\.gs-state-special_action\[data-gs-creature="godzilla"\]\s+\.c-dorsal/);
+});
+
+test('16 functional states exist and locomotion lifecycles transition cleanly', () => {
+  const expected = [
+    'ENTERING', 'IDLE', 'EXPLORING', 'FLYING', 'WALKING', 'SWIMMING',
+    'FLOATING', 'LANDING', 'TAKING_OFF', 'TURNING', 'BREATHING',
+    'OBSERVING', 'RESTING', 'INTERACTING', 'SPECIAL_ACTION', 'EVOLVING',
+  ];
+  assert.deepEqual(Object.keys(creatures.STATES).sort(), expected.sort());
+
+  // Flyer lifecycle: TAKING_OFF -> FLYING -> LANDING -> IDLE/RESTING
+  const phoenix = creatures.getCreatureById('phoenix');
+  assert.equal(creatureBehaviour.pickNextState(phoenix, { currentState: 'TAKING_OFF' }), 'FLYING');
+  assert.equal(creatureBehaviour.pickNextState(phoenix, { currentState: 'FLYING' }), 'LANDING');
+  const afterLand = creatureBehaviour.pickNextState(phoenix, { currentState: 'LANDING', rng: () => 0.9 });
+  assert.ok(afterLand === 'IDLE' || afterLand === 'RESTING');
+
+  // The Eternal God never walks.
+  const eternal = creatures.getCreatureById('the-eternal-god');
+  assert.ok(!eternal.allowedStates.includes('WALKING'));
+  assert.equal(creatureBehaviour.pickNextState(eternal, { currentState: 'ENTERING' }), 'FLOATING');
+
+  // Leviathan enters into SWIMMING.
+  const leviathan = creatures.getCreatureById('leviathan');
+  assert.equal(creatureBehaviour.pickNextState(leviathan, { currentState: 'ENTERING' }), 'SWIMMING');
+
+  // King Kong respects special action cooldown.
+  const kong = creatures.getCreatureById('king-kong');
+  assert.notEqual(
+    creatureBehaviour.pickNextState(kong, {
+      currentState: 'IDLE',
+      now: 10000,
+      lastSpecialAt: 5000,
+      rng: () => 0.01,
+    }),
+    'SPECIAL_ACTION'
+  );
+  assert.equal(
+    creatureBehaviour.pickNextState(kong, {
+      currentState: 'IDLE',
+      now: 40000,
+      lastSpecialAt: 0,
+      rng: () => 0.01,
+    }),
+    'SPECIAL_ACTION'
+  );
+
+  // Every creature maps sound categories cleanly for key states.
+  assert.equal(creatureBehaviour.getSoundCategoryForState('TAKING_OFF'), 'takeoff');
+  assert.equal(creatureBehaviour.getSoundCategoryForState('LANDING'), 'landing');
+  assert.equal(creatureBehaviour.getSoundCategoryForState('WALKING'), 'footstep');
+  assert.equal(creatureBehaviour.getSoundCategoryForState('SPECIAL_ACTION'), 'special');
+});
+
+test('safe virtual landing zones stay strictly inside viewport boundaries', () => {
+  for (const zoneId of Object.keys(creatureBehaviour.SAFE_ZONES)) {
+    const pos = creatureBehaviour.computeZonePosition(zoneId, 1280, 720, 146, 146);
+    assert.ok(pos.left >= 16 && pos.left <= 1280 - 146 - 16, `zone ${zoneId} left out of bounds`);
+    assert.ok(pos.top >= 64 && pos.top <= 720 - 146 - 16, `zone ${zoneId} top out of bounds`);
+  }
+  // Tiny viewport clamping never goes negative.
+  const tiny = creatureBehaviour.computeZonePosition('br', 200, 180, 146, 146);
+  assert.ok(tiny.left >= 16 && tiny.top >= 16);
+});
+
+test('soundManager defaults muted, clamps volume, handles missing AudioContext, and disposes cleanly', () => {
+  const snd = soundManagerMod.createSoundManager();
+  const initial = snd.getState();
+  assert.equal(initial.soundEnabled, false);
+  assert.equal(initial.soundMuted, true);
+  assert.equal(initial.audible, false);
+  // Playing while muted or without AudioContext returns false safely (never throws).
+  assert.equal(snd.play('special', 'godzilla'), false);
+
+  snd.updateSettings({ soundEnabled: true, soundMuted: false, masterVolume: 2.5, creatureSoundIntensity: -1 });
+  const updated = snd.getState();
+  assert.equal(updated.masterVolume, 1);
+  assert.equal(updated.creatureSoundIntensity, 0);
+  assert.equal(updated.audible, false); // intensity 0 keeps it silent
+
+  snd.updateSettings({ creatureSoundIntensity: 0.8 });
+  assert.equal(snd.getState().audible, true);
+  // Still safely returns false in Node where window.AudioContext does not exist.
+  assert.equal(snd.play('roar', 'king-kong'), false);
+
+  snd.dispose();
+  assert.equal(snd.getState().unlocked, false);
+  assert.equal(snd.getState().activeVoices, 0);
+});
+
+test('all 12 creatures have unique click-to-activate configs and bespoke CSS rules', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'creatures.css'), 'utf8');
+  const seenActionIds = new Set();
+
+  for (const c of creatures.CREATURES) {
+    assert.ok(c.clickAction, `Missing clickAction on ${c.id}`);
+    assert.ok(!seenActionIds.has(c.clickAction.id), `Duplicate clickAction.id: ${c.clickAction.id}`);
+    seenActionIds.add(c.clickAction.id);
+    assert.ok(c.clickAction.label && c.clickAction.durationMs >= 2000);
+    assert.ok(c.clickAction.soundSequence.length >= 1);
+    assert.ok(
+      css.includes(`[data-gs-click-action="${c.clickAction.id}"]`),
+      `Missing bespoke CSS animation rule for ${c.id} (${c.clickAction.id})`
+    );
+  }
+  assert.equal(seenActionIds.size, 12);
+});
+
+test('click engine runs each creature individually, queues at most 1 rapid click, locks during EVOLVING, and returns cleanly', async () => {
+  const makeMockEl = () => {
+    const classes = new Set();
+    const attrs = new Map();
+    const props = {};
+    return {
+      classes,
+      attrs,
+      classList: {
+        add: (...xs) => xs.forEach((x) => classes.add(x)),
+        remove: (...xs) => xs.forEach((x) => classes.delete(x)),
+        toggle: (x, force) => (force ? classes.add(x) : classes.delete(x)),
+        contains: (x) => classes.has(x),
+      },
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      removeAttribute: (k) => attrs.delete(k),
+      style: {
+        setProperty: (k, v) => { props[k] = v; },
+      },
+    };
+  };
+
+  for (const c of creatures.CREATURES) {
+    const el = makeMockEl();
+    const bursts = [];
+    const sounds = [];
+    const ctrl = creatureBehaviour.createController(el, c, {
+      interactive: true,
+      roaming: true,
+      reducedMotion: true, // Uses short 700ms completion for fast deterministic test.
+      soundManager: { play: (cat, prof) => sounds.push(`${cat}:${prof}`) },
+      onClickBurst: ({ creature, action }) => bursts.push(`${creature.id}:${action.id}`),
+    });
+
+    // Lock check during evolution cinematic.
+    ctrl.setEvolving(true);
+    assert.equal(ctrl.triggerClickAction().reason, 'evolving');
+    ctrl.setEvolving(false);
+
+    // Trigger signature click action.
+    const r1 = ctrl.triggerClickAction();
+    assert.equal(r1.triggered, true, `${c.id} should trigger`);
+    assert.equal(r1.actionId, c.clickAction.id);
+    assert.ok(el.classes.has('gs-click-active'));
+    assert.equal(el.attrs.get('data-gs-click-action'), c.clickAction.id);
+    assert.equal(bursts.length, 1);
+    assert.equal(bursts[0], `${c.id}:${c.clickAction.id}`);
+    assert.ok(sounds.length >= 1, `${c.id} should emit at least its immediate sound cue`);
+
+    // Rapid second click queues at most 1; third rapid click is ignored safely.
+    const r2 = ctrl.triggerClickAction();
+    const r3 = ctrl.triggerClickAction();
+    assert.equal(r2.queued, true, `${c.id} should queue 1 follow-up`);
+    assert.equal(r3.reason, 'busy', `${c.id} should ignore 3rd rapid click`);
+
+    // Pause cleanly resets active click state & cancels timers (never gets stuck).
+    ctrl.setPaused(true);
+    assert.equal(ctrl.getClickState().isPlaying, false);
+    assert.equal(el.classes.has('gs-click-active'), false);
+    ctrl.destroy();
+  }
+});
+
+test('universal interaction system contains zero hardcoded creature IDs and supports future creatures automatically', () => {
+  const ids = creatures.CREATURES.map((c) => c.id);
+  const files = [
+    path.join(__dirname, '..', 'scripts', 'creatureBehaviour.js'),
+    path.join(__dirname, '..', 'scripts', 'creatureStage.js'),
+    path.join(__dirname, '..', 'popup.js'),
+  ];
+  for (const fp of files) {
+    const src = fs.readFileSync(fp, 'utf8');
+    for (const id of ids) {
+      assert.ok(
+        !src.includes(`'${id}'`) && !src.includes(`"${id}"`),
+        `Hardcoded creature id '${id}' found in ${path.basename(fp)}`
+      );
+    }
+  }
+
+  // Brand-new hypothetical future creature (not in CREATURES catalog at all!).
+  const futureCreature = {
+    id: 'astral-manta',
+    locomotion: 'swimmer',
+    particleType: 'aqua',
+    allowedStates: ['IDLE', 'OBSERVING', 'SWIMMING', 'FLOATING', 'SPECIAL_ACTION'],
+    behaviour: { interactionResponse: 'fin_tilt' },
+  };
+
+  const single = creatureBehaviour.resolveInteractionProfile(futureCreature, 'single_click');
+  assert.equal(single.movementType, 'swim_sweep');
+  assert.equal(single.waveType, 'aqua');
+  assert.equal(single.isRare, false);
+  assert.equal(single.soundSequence[0].category, 'breathing');
+
+  const dbl = creatureBehaviour.resolveInteractionProfile(futureCreature, 'double_click');
+  assert.equal(dbl.isRare, true);
+  assert.equal(dbl.doubleWave, true);
+  assert.ok(dbl.durationMs > single.durationMs);
+  assert.ok(dbl.burstCount > single.burstCount);
+
+  const hover = creatureBehaviour.resolveInteractionProfile(futureCreature, 'hover');
+  assert.equal(hover.id, 'hover_observe');
+  assert.equal(hover.label, 'fin_tilt');
+});
+
+test('profile page companion never displays creature name, caption, plate, or title text', () => {
+  const stageSrc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'creatureStage.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(__dirname, '..', 'creatures.css'), 'utf8');
+  assert.ok(!stageSrc.includes('gs-stage-plate'));
+  assert.ok(!stageSrc.includes('gs-stage-dot'));
+  assert.ok(!cssSrc.includes('.gs-stage-plate'));
+  assert.ok(!stageSrc.includes("actor.setAttribute(\n      'title'"));
+  assert.ok(stageSrc.includes('includeLabel: false'));
+
+  for (const c of creatures.CREATURES) {
+    const svg = creatureArt.renderCreatureSvg(c.id, { size: 120, includeLabel: false });
+    assert.ok(svg.includes('aria-hidden="true"'));
+    assert.ok(!svg.includes('aria-label='));
+    assert.ok(!svg.includes('<title'));
+    assert.ok(!svg.includes('<text'));
+    // Strip tags & comments: zero visible text inside the SVG.
+    const visibleText = svg.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '').trim();
+    assert.equal(visibleText, '');
+  }
+});

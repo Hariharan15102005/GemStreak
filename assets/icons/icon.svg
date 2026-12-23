@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="GemStreak">
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#0E1117" stroke="#262C38" stroke-width="4"/>
+  <!-- Outer multi-tier gemstone facets -->
+  <polygon points="64,15 106,40 64,64" fill="#0C7093"/>
+  <polygon points="106,40 106,88 64,64" fill="#075477"/>
+  <polygon points="106,88 64,113 64,64" fill="#1B803B"/>
+  <polygon points="64,113 22,88 64,64" fill="#931138"/>
+  <polygon points="22,88 22,40 64,64" fill="#780D2D"/>
+  <polygon points="22,40 64,15 64,64" fill="#A68219"/>
+  <!-- Central Kryptonite table -->
+  <polygon points="64,34 90,50 90,78 64,94 38,78 38,50" fill="#14532D" stroke="#22A447" stroke-width="3"/>
+  <polygon points="64,34 90,50 64,62 38,50" fill="#22A447" fill-opacity="0.38"/>
+  <polygon points="64,15 106,40 106,88 64,113 22,88 22,40" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+</svg>

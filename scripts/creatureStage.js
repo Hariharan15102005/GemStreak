@@ -1,0 +1,398 @@
+/**
+ * GemStreak v2.0.1 — Profile Creature Sanctuary Stage, Sound Sync & Evolution Cinematic.
+ *
+ * Enforces:
+ * - Only one creature overlay exists at a time.
+ * - Safe viewport-margin roaming via virtual waypoints (never covers central heatmap/lists).
+ * - Proper resize clamping, hidden-tab pausing, and listener/audio teardown on navigation.
+ * - Procedural Web Audio sound synchronized with creature actions (default muted, user-gesture unlock).
+ * - Multi-phase evolution cinematic (previous pulse -> energy build -> reveal -> next goal).
+ */
+(function (root, factory) {
+  const GS = root.GemStreak || {};
+  const api = factory(GS.creatures, GS.creatureArt, GS.creatureBehaviour, GS.soundManager);
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+  root.GemStreak = root.GemStreak || {};
+  root.GemStreak.creatureStage = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (
+  creaturesMod,
+  creatureArt,
+  creatureBehaviour,
+  soundMod
+) {
+  'use strict';
+
+  const STAGE_ID = 'gemstreak-creature-stage';
+  const EVO_OVERLAY_ID = 'gemstreak-evolution-overlay';
+
+  let mountedEl = null;
+  let controller = null;
+  let sound = null;
+  let mountedCreatureId = null;
+  let nearPointerTimer = null;
+  let pointerListenerBound = false;
+  let resizeListenerBound = false;
+  let activeEvoTimer = null;
+
+  function ensureSound(settings = {}) {
+    if (!soundMod || typeof soundMod.createSoundManager !== 'function') return null;
+    if (!sound) {
+      sound = soundMod.createSoundManager(settings);
+    } else {
+      sound.updateSettings(settings);
+    }
+    return sound;
+  }
+
+  function buildParticlesHtml(creature, particleIntensity = 'normal', reducedEffects = false) {
+    if (reducedEffects) return '';
+    const baseCount = Math.round((creature.behaviour.particleIntensity || 0.5) * 8);
+    const scale = particleIntensity === 'low' ? 0.45 : particleIntensity === 'high' ? 1.3 : 1.0;
+    const count = Math.max(0, Math.min(12, Math.round(baseCount * scale)));
+    if (count === 0) return '';
+
+    const nodes = [];
+    for (let i = 0; i < count; i++) {
+      const left = 12 + ((i * 23) % 76);
+      const top = 18 + ((i * 31) % 66);
+      const size = 2.5 + ((i * 1.3) % 4);
+      const dur = 2.4 + ((i * 0.7) % 2.8);
+      const delay = ((i * 0.53) % 3.2).toFixed(2);
+      const dx = (i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 7);
+      nodes.push(
+        `<span class="gs-particle" style="left:${left}%;top:${top}%;width:${size}px;height:${size}px;--p-dur:${dur}s;--p-delay:${delay}s;--p-dx:${dx}px;"></span>`
+      );
+    }
+    return `<div class="gs-particles gs-particles--${creature.particleType}" aria-hidden="true">${nodes.join('')}</div>`;
+  }
+
+  function handlePointerProximity(event) {
+    if (!mountedEl || !controller) return;
+    if (nearPointerTimer) return;
+    nearPointerTimer = setTimeout(() => {
+      nearPointerTimer = null;
+    }, 800);
+
+    const rect = mountedEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dist = Math.hypot(event.clientX - cx, event.clientY - cy);
+    // Brief observation when cursor passes near (never chases cursor!).
+    if (dist > 74 && dist < 195) {
+      controller.triggerInteraction();
+    }
+  }
+
+  function handleResize() {
+    if (controller && typeof controller.clampToViewport === 'function') {
+      controller.clampToViewport();
+    }
+  }
+
+  function unmount() {
+    if (controller) {
+      controller.destroy();
+      controller = null;
+    }
+    if (sound) {
+      sound.stopAmbient();
+    }
+    if (mountedEl && mountedEl.parentElement) {
+      mountedEl.remove();
+    }
+    // Defensive cleanup in case any stray stage node survived a rapid SPA swap.
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll(`#${STAGE_ID}`).forEach((el) => el.remove());
+    }
+    mountedEl = null;
+    mountedCreatureId = null;
+
+    if (pointerListenerBound) {
+      window.removeEventListener('mousemove', handlePointerProximity);
+      pointerListenerBound = false;
+    }
+    if (resizeListenerBound) {
+      window.removeEventListener('resize', handleResize);
+      resizeListenerBound = false;
+    }
+    if (nearPointerTimer) {
+      clearTimeout(nearPointerTimer);
+      nearPointerTimer = null;
+    }
+  }
+
+  /**
+   * Spawn a temporary, auto-cleaned burst wave + radial particle effect on click.
+   */
+  function spawnClickBurst(targetEl, creature, action, reducedEffects = false) {
+    if (!targetEl || !creature || !action) return;
+    targetEl.querySelectorAll('.gs-burst-layer').forEach((n) => n.remove());
+
+    const layer = document.createElement('div');
+    layer.className = 'gs-burst-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.style.setProperty('--gs-energy', creature.energyAccent);
+
+    const wave = document.createElement('span');
+    wave.className = `gs-burst-wave gs-burst-wave--${action.waveType || 'energy'}`;
+    layer.appendChild(wave);
+
+    if (action.doubleWave) {
+      const wave2 = document.createElement('span');
+      wave2.className = `gs-burst-wave gs-burst-wave--${action.waveType || 'energy'} gs-burst-wave--secondary`;
+      layer.appendChild(wave2);
+    }
+
+    if (!reducedEffects) {
+      const count = Math.min(12, Math.max(4, Number(action.burstCount || 8)));
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count;
+        const dist = 34 + (i % 3) * 14;
+        const bp = document.createElement('span');
+        bp.className = 'gs-burst-particle';
+        bp.style.setProperty('--bp-x', `${Math.round(Math.cos(angle) * dist)}px`);
+        bp.style.setProperty('--bp-y', `${Math.round(Math.sin(angle) * dist)}px`);
+        bp.style.setProperty('--bp-delay', `${(i % 4) * 45}ms`);
+        layer.appendChild(bp);
+      }
+    }
+
+    targetEl.appendChild(layer);
+    setTimeout(() => {
+      if (layer.parentElement) layer.remove();
+    }, Math.min(1600, Math.max(900, Number(action.durationMs || 1400))));
+  }
+
+  function syncStage(evolution, settings = {}) {
+    if (!creaturesMod || !creatureArt || !creatureBehaviour) return;
+    if (!settings.creatureVisible || !evolution || !evolution.active) {
+      unmount();
+      if (sound) sound.dispose();
+      sound = null;
+      return;
+    }
+
+    const creature = evolution.active;
+    const intensity = settings.animationIntensity || 'normal';
+    const particleIntensity = settings.particleIntensity || intensity;
+    const reducedEffects = Boolean(settings.reducedEffects);
+    const roaming = settings.creatureRoaming !== false && !reducedEffects;
+    const interactive = settings.creatureInteractive !== false;
+
+    const snd = ensureSound(settings);
+
+    if (mountedEl && mountedCreatureId === creature.id && controller) {
+      controller.updateOptions({ roaming, interactive, intensity, reducedEffects });
+      if (snd && settings.ambientSoundEnabled && settings.soundEnabled && !settings.soundMuted) {
+        snd.startAmbient(creature.soundProfile || creature.id);
+      }
+      return;
+    }
+
+    unmount();
+
+    const stage = document.createElement('aside');
+    stage.id = STAGE_ID;
+    stage.className = 'gs-profile-stage';
+    stage.setAttribute('aria-label', 'Interactive companion');
+
+    const actor = document.createElement('div');
+    actor.className = 'gs-creature-actor';
+    actor.setAttribute('role', 'button');
+    actor.setAttribute('tabindex', '0');
+    actor.setAttribute('aria-label', 'Interact with companion');
+    actor.innerHTML =
+      `<div class="gs-stage-aura" aria-hidden="true"></div>` +
+      buildParticlesHtml(creature, particleIntensity, reducedEffects) +
+      creatureArt.renderCreatureSvg(creature.id, { size: 120, includeLabel: false });
+
+    stage.appendChild(actor);
+    document.body.appendChild(stage);
+
+    mountedEl = stage;
+    mountedCreatureId = creature.id;
+
+    controller = creatureBehaviour.createController(actor, creature, {
+      stageEl: stage,
+      useViewportRoaming: true,
+      roaming,
+      interactive,
+      intensity,
+      reducedEffects,
+      soundManager: snd,
+      onClickBurst: ({ creature: c, action, reducedEffects: red }) => {
+        spawnClickBurst(actor, c, action, red);
+      },
+    });
+
+    let clickDelayTimer = null;
+    const triggerSig = () => {
+      if (snd) snd.unlock();
+      if (clickDelayTimer) {
+        clearTimeout(clickDelayTimer);
+        clickDelayTimer = null;
+        if (controller) controller.triggerInteractionEvent('double_click');
+        return;
+      }
+      clickDelayTimer = setTimeout(() => {
+        clickDelayTimer = null;
+        if (controller) controller.triggerInteractionEvent('single_click');
+      }, 220);
+    };
+    const triggerRare = (e) => {
+      if (e) e.preventDefault();
+      if (clickDelayTimer) {
+        clearTimeout(clickDelayTimer);
+        clickDelayTimer = null;
+      }
+      if (snd) snd.unlock();
+      if (controller) controller.triggerInteractionEvent('double_click');
+    };
+    actor.addEventListener('click', triggerSig);
+    actor.addEventListener('dblclick', triggerRare);
+    actor.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (snd) snd.unlock();
+        if (controller) {
+          controller.triggerInteractionEvent(e.shiftKey ? 'double_click' : 'single_click');
+        }
+      }
+    });
+    actor.addEventListener(
+      'mouseenter',
+      () => {
+        if (controller) controller.triggerHover();
+      },
+      { passive: true }
+    );
+
+    if (interactive && !pointerListenerBound) {
+      window.addEventListener('mousemove', handlePointerProximity, { passive: true });
+      pointerListenerBound = true;
+    }
+    if (!resizeListenerBound) {
+      window.addEventListener('resize', handleResize, { passive: true });
+      resizeListenerBound = true;
+    }
+  }
+
+  function resetPosition() {
+    if (controller && typeof controller.resetPosition === 'function') {
+      controller.resetPosition();
+      return true;
+    }
+    return false;
+  }
+
+  function setPaused(paused) {
+    if (controller) controller.setPaused(paused);
+    if (sound && paused) sound.stopAmbient();
+  }
+
+  /**
+   * Multi-phase Evolution Cinematic Overlay (safe against interruption / reduced motion).
+   */
+  function showEvolutionCinematic(payload) {
+    if (!payload || !payload.creatureId || !creaturesMod || !creatureArt) return;
+    const creature = creaturesMod.getCreatureById(payload.creatureId);
+    const prevCreature = payload.previousCreatureId
+      ? creaturesMod.getCreatureById(payload.previousCreatureId)
+      : null;
+
+    const existing = document.getElementById(EVO_OVERLAY_ID);
+    if (existing) existing.remove();
+    if (activeEvoTimer) {
+      clearTimeout(activeEvoTimer);
+      activeEvoTimer = null;
+    }
+
+    if (controller) controller.setEvolving(true);
+
+    const overlay = document.createElement('div');
+    overlay.id = EVO_OVERLAY_ID;
+    overlay.className = `gs-evolution-overlay gs-evo--${creature.cinematic || 'standard'}`;
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', `Evolution unlocked: ${creature.displayName}`);
+    overlay.style.setProperty('--evo-accent', creature.energyAccent);
+    overlay.style.setProperty('--evo-primary', creature.energyPrimary);
+    overlay.style.setProperty('--evo-glow', creature.energyGlow);
+
+    const nextText = payload.nextCreatureName
+      ? `Next Evolution: ${payload.nextCreatureName} (${Number(payload.remaining || 0).toLocaleString()} remaining)`
+      : 'Supreme Evolution Achieved';
+
+    const showReveal = () => {
+      overlay.innerHTML =
+        `<div class="gs-evo-card">` +
+        `  <div class="gs-evo-ring" aria-hidden="true"></div>` +
+        `  <div class="gs-evo-eyebrow">${creature.cinematic === 'divine' ? 'ASCENSION COMPLETE' : 'EVOLUTION UNLOCKED'}</div>` +
+        `  <div class="gs-evo-stage">` +
+        `    ${buildParticlesHtml(creature, 'high', false)}` +
+        `    ${creatureArt.renderCreatureSvg(creature.id, { size: 164 })}` +
+        `  </div>` +
+        `  <div class="gs-evo-name">${creature.name}</div>` +
+        `  <div class="gs-evo-class">LVL ${creature.level} / 12 · ${creature.classification}</div>` +
+        `  <div class="gs-evo-stats">${Number(payload.lifetimeUniqueSolved || 0).toLocaleString()} Lifetime Unique Solved<br/>${nextText}</div>` +
+        `  <button type="button" class="gs-evo-btn">Continue</button>` +
+        `</div>`;
+
+      if (sound) sound.play('evolution', creature.soundProfile || creature.id);
+
+      const dismiss = () => {
+        if (activeEvoTimer) {
+          clearTimeout(activeEvoTimer);
+          activeEvoTimer = null;
+        }
+        overlay.classList.remove('is-visible');
+        setTimeout(() => {
+          if (overlay.parentElement) overlay.remove();
+          if (controller) controller.setEvolving(false);
+        }, 320);
+      };
+      overlay.querySelector('.gs-evo-btn').addEventListener('click', dismiss);
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) dismiss();
+      });
+    };
+
+    // Brief energy accumulation phase showing previous creature before transformation reveal.
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => overlay.classList.add('is-visible'));
+
+    if (prevCreature && !reducedMotion) {
+      overlay.innerHTML =
+        `<div class="gs-evo-card">` +
+        `  <div class="gs-evo-ring" aria-hidden="true"></div>` +
+        `  <div class="gs-evo-eyebrow">ENERGY SURGING</div>` +
+        `  <div class="gs-evo-stage">${creatureArt.renderCreatureSvg(prevCreature.id, { size: 148 })}</div>` +
+        `  <div class="gs-evo-name">${prevCreature.name}</div>` +
+        `  <div class="gs-evo-class">Transforming...</div>` +
+        `</div>`;
+      activeEvoTimer = setTimeout(() => {
+        activeEvoTimer = null;
+        showReveal();
+      }, 1100);
+    } else {
+      showReveal();
+    }
+  }
+
+  return Object.freeze({
+    buildParticlesHtml,
+    spawnClickBurst,
+    syncStage,
+    resetPosition,
+    setPaused,
+    unmount,
+    showEvolutionCinematic,
+  });
+});

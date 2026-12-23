@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GemStreak</title>
+  <link rel="stylesheet" href="creatures.css" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- AAA Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="22" height="22">
+            <polygon points="14,2 24,8 24,20 14,26 4,20 4,8" fill="#141821" stroke="#D4AF37" stroke-width="1.5"/>
+            <polygon points="14,6.5 20,10 20,18 14,21.5 8,18 8,10" fill="#51216F" fill-opacity="0.7" stroke="#A855F7" stroke-width="1"/>
+            <polygon points="14,10 17.5,14 14,18 10.5,14" fill="#FDE68A" fill-opacity="0.88"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-row">
+            <span class="brand-name">GEMSTREAK</span>
+            <span id="headerLevelPill" class="level-pill">LVL 1 / 12</span>
+          </div>
+          <span class="brand-meta">
+            <span id="todayDateLabel">—</span>
+            <span class="meta-dot">·</span>
+            <span id="tzBadge" class="tz-badge">UTC</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="refreshBtn" class="icon-btn" type="button" title="Sync latest submissions" aria-label="Sync latest submissions">
+          <svg class="refresh-icon" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 10a7 7 0 1 1-2.05-4.95"/>
+            <polyline points="17 3 17 7.5 12.5 7.5"/>
+          </svg>
+        </button>
+        <button id="settingsToggleBtn" class="icon-btn" type="button" title="Quick Controls &amp; Settings" aria-label="Quick controls and settings" aria-expanded="false">
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="2.6"/>
+            <path d="M16.2 10a6.2 6.2 0 0 0-.1-1l1.6-1.2-1.5-2.6-1.9.7a6.2 6.2 0 0 0-1.7-1L12.3 3h-3l-.3 1.9a6.2 6.2 0 0 0-1.7 1l-1.9-.7-1.5 2.6L5.5 9a6.2 6.2 0 0 0 0 2l-1.6 1.2 1.5 2.6 1.9-.7a6.2 6.2 0 0 0 1.7 1l.3 1.9h3l.3-1.9a6.2 6.2 0 0 0 1.7-1l1.9.7 1.5-2.6-1.6-1.2c.06-.33.1-.66.1-1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Banner -->
+    <div id="statusBanner" class="status-banner" hidden>
+      <div class="status-banner-text" id="statusBannerText"></div>
+      <button id="statusBannerAction" class="banner-action" type="button" hidden></button>
+    </div>
+
+    <!-- Primary Tab Navigation -->
+    <nav class="tab-bar" role="tablist" aria-label="GemStreak views">
+      <button id="tabSanctuary" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panelSanctuary">Sanctuary</button>
+      <button id="tabCollection" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panelCollection">
+        Collection
+        <span id="collectionCountPill" class="tab-count">1/12</span>
+      </button>
+    </nav>
+
+    <!-- Settings / Quick Controls Drawer -->
+    <section id="settingsPanel" class="settings-panel" hidden>
+      <div class="settings-title">Creature Controls</div>
+      <label class="toggle-row">
+        <span>Show creature on profile</span>
+        <input type="checkbox" id="toggleCreatureVisible" />
+      </label>
+      <label class="toggle-row">
+        <span>Roaming animation</span>
+        <input type="checkbox" id="toggleCreatureRoaming" />
+      </label>
+      <label class="toggle-row">
+        <span>Creature interaction</span>
+        <input type="checkbox" id="toggleCreatureInteractive" />
+      </label>
+      <label class="toggle-row">
+        <span>Evolution notifications</span>
+        <input type="checkbox" id="toggleEvolutionNotif" />
+      </label>
+      <div class="toggle-row">
+        <span>Animation intensity</span>
+        <select id="intensitySelect" class="tz-select" aria-label="Animation intensity">
+          <option value="low">Low</option>
+          <option value="normal">Normal</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <div class="toggle-row">
+        <span>Particle intensity</span>
+        <select id="particleIntensitySelect" class="tz-select" aria-label="Particle intensity">
+          <option value="low">Low</option>
+          <option value="normal">Normal</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <label class="toggle-row">
+        <span>Reduced effects (low perf)</span>
+        <input type="checkbox" id="toggleReducedEffects" />
+      </label>
+
+      <div class="settings-divider"></div>
+      <div class="settings-title">Sound (Procedural Web Audio)</div>
+      <label class="toggle-row">
+        <span>Enable sound</span>
+        <input type="checkbox" id="toggleSoundEnabled" />
+      </label>
+      <label class="toggle-row">
+        <span>Mute</span>
+        <input type="checkbox" id="toggleSoundMuted" />
+      </label>
+      <label class="toggle-row">
+        <span>Master volume</span>
+        <input type="range" id="masterVolumeSlider" class="range-input" min="0" max="100" step="5" value="35" />
+      </label>
+      <label class="toggle-row">
+        <span>Creature sound intensity</span>
+        <input type="range" id="creatureSoundSlider" class="range-input" min="0" max="100" step="5" value="70" />
+      </label>
+      <label class="toggle-row">
+        <span>Ambient sound</span>
+        <input type="checkbox" id="toggleAmbientSound" />
+      </label>
+      <label class="toggle-row">
+        <span>Special action sound</span>
+        <input type="checkbox" id="toggleSpecialSound" />
+      </label>
+      <div class="settings-actions">
+        <button id="resetPositionBtn" class="btn btn-ghost" type="button">Reset Creature Position</button>
+      </div>
+
+      <div class="settings-divider"></div>
+      <div class="settings-title">Heatmap &amp; Sync</div>
+      <label class="toggle-row">
+        <span>Customize LeetCode heatmap</span>
+        <input type="checkbox" id="toggleEnabled" />
+      </label>
+      <label class="toggle-row">
+        <span>Achievement unlock toasts</span>
+        <input type="checkbox" id="toggleToasts" />
+      </label>
+      <label class="toggle-row">
+        <span>Heatmap hover tooltip</span>
+        <input type="checkbox" id="toggleTooltip" />
+      </label>
+      <label class="toggle-row">
+        <span>Heatmap gemstone legend</span>
+        <input type="checkbox" id="toggleLegend" />
+      </label>
+      <div class="toggle-row">
+        <span>Calendar timezone</span>
+        <select id="timezoneSelect" class="tz-select" aria-label="Calendar timezone">
+          <option value="UTC">UTC (LeetCode)</option>
+          <option value="local">Local Browser</option>
+        </select>
+      </div>
+      <div class="settings-actions">
+        <button id="fullSyncBtn" class="btn btn-primary" type="button">Full History Sync</button>
+        <button id="clearCacheBtn" class="btn btn-ghost" type="button">Clear Cache</button>
+      </div>
+      <div id="syncFooterNote" class="sync-footer-note">No local data synced yet.</div>
+    </section>
+
+    <!-- SANCTUARY PANEL -->
+    <main id="panelSanctuary" class="panel" role="tabpanel" aria-labelledby="tabSanctuary">
+      <!-- Creature Showcase Arena -->
+      <section id="creatureShowcase" class="creature-showcase" aria-label="Active creature showcase">
+        <div class="showcase-bg" aria-hidden="true"></div>
+        <div class="showcase-top">
+          <div class="showcase-eyebrow">ACTIVE GUARDIAN</div>
+          <span id="userChip" class="user-chip" hidden></span>
+        </div>
+
+        <div id="showcaseStage" class="showcase-stage" role="button" tabindex="0" title="Click to trigger signature action"></div>
+
+        <div class="showcase-meta">
+          <div id="showcaseName" class="showcase-name">BABY GRIFFIN</div>
+          <div class="showcase-sub">
+            <span id="showcaseClass" class="showcase-class">Mythic Companion</span>
+            <span class="meta-dot">·</span>
+            <span id="showcaseActionTag" class="showcase-action-tag">Wing Stretch</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Creature Status & Lifetime Unique Progression -->
+      <section class="status-panel" aria-label="Creature evolution status">
+        <div class="status-panel-grid">
+          <div class="sp-row">
+            <span class="sp-label">Current Creature</span>
+            <span id="spCurrentCreature" class="sp-value sp-accent">BABY GRIFFIN</span>
+          </div>
+          <div class="sp-row">
+            <span class="sp-label">Lifetime Unique Solved</span>
+            <span id="spLifetimeSolved" class="sp-value">0</span>
+          </div>
+          <div class="sp-row">
+            <span class="sp-label">Evolution Level</span>
+            <span id="spEvoLevel" class="sp-value">1 / 12</span>
+          </div>
+          <div class="sp-row">
+            <span class="sp-label">Next Evolution</span>
+            <span id="spNextEvo" class="sp-value">PHOENIX</span>
+          </div>
+          <div class="sp-row">
+            <span class="sp-label">Remaining</span>
+            <span id="spRemaining" class="sp-value">50</span>
+          </div>
+        </div>
+        <div class="evo-progress-wrap">
+          <div class="progress-track">
+            <div id="evoProgressFill" class="progress-fill" style="width: 0%;"></div>
+          </div>
+          <div class="evo-progress-foot">
+            <span id="lifetimeSourceNote" class="sp-source">Awaiting LeetCode sync</span>
+            <span id="evoProgressPct" class="sp-pct">0%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Daily Gemstone Achievements (Separate from Lifetime Unique!) -->
+      <section class="section" aria-label="Daily gemstone achievements">
+        <div class="section-header">
+          <h2 class="section-title">Daily Gemstones</h2>
+          <span id="coverageTag" class="coverage-tag">Not Started</span>
+        </div>
+
+        <div id="achievementCard" class="achievement-card tier-none">
+          <div class="card-top">
+            <div class="tier-identity">
+              <div id="gemIconContainer" class="gem-icon-box" aria-hidden="true"></div>
+              <div class="tier-headings">
+                <div class="eyebrow">TODAY'S ACCEPTED SUBMISSIONS</div>
+                <div id="tierTitle" class="tier-title">No achievement unlocked yet.</div>
+              </div>
+            </div>
+            <div class="today-badge">
+              <span id="todayAcceptedCount" class="today-count">0</span>
+              <span id="nextTierGoal" class="mini-goal">GOLD (1+)</span>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-track">
+              <div id="progressFill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+            <div id="progressMessage" class="progress-message">1 more Accepted submission to unlock GOLD.</div>
+          </div>
+        </div>
+
+        <!-- Five Exact Gemstone Tiers -->
+        <div class="gems-grid">
+          <div class="gem-stat-card gem-gold">
+            <div class="gem-stat-head">
+              <span class="swatch swatch-gold"></span>
+              <span class="gem-stat-name">Gold</span>
+              <span class="gem-stat-range">1–2</span>
+            </div>
+            <div class="gem-stat-bottom">
+              <div id="goldDays" class="gem-stat-count">0</div>
+              <span class="gem-hex-meta">#806000 · #D4AF37</span>
+            </div>
+          </div>
+          <div class="gem-stat-card gem-diamond">
+            <div class="gem-stat-head">
+              <span class="swatch swatch-diamond"></span>
+              <span class="gem-stat-name">Diamond</span>
+              <span class="gem-stat-range">3–5</span>
+            </div>
+            <div class="gem-stat-bottom">
+              <div id="diamondDays" class="gem-stat-count">0</div>
+              <span class="gem-hex-meta">#075477 · #168AAD</span>
+            </div>
+          </div>
+          <div class="gem-stat-card gem-ruby">
+            <div class="gem-stat-head">
+              <span class="swatch swatch-ruby"></span>
+              <span class="gem-stat-name">Ruby</span>
+              <span class="gem-stat-range">6–9</span>
+            </div>
+            <div class="gem-stat-bottom">
+              <div id="rubyDays" class="gem-stat-count">0</div>
+              <span class="gem-hex-meta">#780D2D · #B51645</span>
+            </div>
+          </div>
+          <div class="gem-stat-card gem-kryptonite">
+            <div class="gem-stat-head">
+              <span class="swatch swatch-kryptonite"></span>
+              <span class="gem-stat-name">Kryptonite</span>
+              <span class="gem-stat-range">10–19</span>
+            </div>
+            <div class="gem-stat-bottom">
+              <div id="kryptoniteDays" class="gem-stat-count">0</div>
+              <span class="gem-hex-meta">#14532D · #22A447</span>
+            </div>
+          </div>
+          <div class="gem-stat-card gem-obsidian">
+            <div class="gem-stat-head">
+              <span class="swatch swatch-obsidian"></span>
+              <span class="gem-stat-name">Obsidian</span>
+              <span class="gem-tier-tag">Ultimate</span>
+              <span class="gem-stat-range">20+</span>
+            </div>
+            <div class="gem-stat-bottom">
+              <div id="obsidianDays" class="gem-stat-count">0</div>
+              <span class="gem-hex-meta">#51216F · #A855F7</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Totals & Streaks -->
+        <div class="totals-strip">
+          <div class="total-item">
+            <span id="currentStreak" class="total-value">0</span>
+            <span class="total-label">Streak</span>
+          </div>
+          <div class="total-divider"></div>
+          <div class="total-item">
+            <span id="longestStreak" class="total-value">0</span>
+            <span class="total-label">Best</span>
+          </div>
+          <div class="total-divider"></div>
+          <div class="total-item">
+            <span id="totalAcceptedSubmissions" class="total-value">0</span>
+            <span class="total-label">Total AC</span>
+          </div>
+          <div class="total-divider"></div>
+          <div class="total-item">
+            <span id="totalActiveDays" class="total-value">0</span>
+            <span class="total-label">Active Days</span>
+          </div>
+          <div class="total-divider"></div>
+          <div class="total-item">
+            <span id="totalGemDays" class="total-value">0</span>
+            <span class="total-label">Gem Days</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- History Sync Status Panel -->
+      <section class="sync-card" aria-label="History synchronization status">
+        <div class="sync-card-head">
+          <span class="sync-card-title">History Sync</span>
+          <span id="syncStatusBadge" class="sync-status-badge status-not_started">Not Started</span>
+        </div>
+        <div class="sync-stats-grid">
+          <div class="sync-stat">
+            <span class="sync-stat-label">Records retrieved</span>
+            <span id="syncRecordsRetrieved" class="sync-stat-value">0</span>
+          </div>
+          <div class="sync-stat">
+            <span class="sync-stat-label">Pages completed</span>
+            <span id="syncPagesCompleted" class="sync-stat-value">0</span>
+          </div>
+          <div class="sync-stat sync-stat-wide">
+            <span class="sync-stat-label">Date coverage</span>
+            <span id="syncDateCoverage" class="sync-stat-value">—</span>
+          </div>
+          <div class="sync-stat sync-stat-wide">
+            <span class="sync-stat-label">Last successful sync</span>
+            <span id="syncLastSuccess" class="sync-stat-value">Never</span>
+          </div>
+        </div>
+        <div id="syncRetryLine" class="sync-retry-line" hidden></div>
+        <div id="syncErrorLine" class="sync-error-line" hidden></div>
+        <div class="sync-card-actions">
+          <button id="resumeSyncBtn" class="btn btn-resume" type="button" hidden>Resume Sync</button>
+          <button id="pauseSyncBtn" class="btn btn-ghost" type="button" hidden>Pause</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- COLLECTION PANEL (All 12 Mythical Creatures) -->
+    <section id="panelCollection" class="panel" role="tabpanel" aria-labelledby="tabCollection" hidden>
+      <div class="collection-header">
+        <div>
+          <h2 class="section-title">Creature Collection</h2>
+          <p class="collection-sub">Click any unlocked guardian to equip it on your LeetCode profile.</p>
+        </div>
+      </div>
+      <div id="collectionGrid" class="collection-grid"></div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span id="lastSyncedLabel" class="footer-meta">Not synced yet</span>
+      <a id="openProfileLink" class="footer-link" href="https://leetcode.com" target="_blank" rel="noopener noreferrer">Open LeetCode</a>
+    </footer>
+  </div>
+
+  <script src="scripts/constants.js"></script>
+  <script src="scripts/dateUtils.js"></script>
+  <script src="scripts/achievementEngine.js"></script>
+  <script src="scripts/creatures.js"></script>
+  <script src="scripts/creatureArt.js"></script>
+  <script src="scripts/soundManager.js"></script>
+  <script src="scripts/creatureBehaviour.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

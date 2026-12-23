@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "GemStreak — LeetCode Gemstone Heatmap",
+  "version": "2.0.1",
+  "description": "Mythical creature evolution companion & five-tier gemstone heatmap for LeetCode. Evolve from Baby Griffin to The Eternal God while tracking daily Accepted submissions.",
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "32": "assets/icons/icon32.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "GemStreak — Coding Achievements",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png",
+      "48": "assets/icons/icon48.png",
+      "128": "assets/icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://leetcode.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://leetcode.com/*"
+      ],
+      "js": [
+        "scripts/constants.js",
+        "scripts/dateUtils.js",
+        "scripts/achievementEngine.js",
+        "scripts/creatures.js",
+        "scripts/creatureArt.js",
+        "scripts/soundManager.js",
+        "scripts/creatureBehaviour.js",
+        "scripts/creatureStage.js",
+        "scripts/storageManager.js",
+        "scripts/heatmapManager.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css",
+        "creatures.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
