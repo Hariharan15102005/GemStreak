@@ -746,7 +746,7 @@
       }
 
       drawList.sort((a, b) => a.z - b.z);
-      for (const item of drawList) item.fn();
+      for (const item of drawList) item.fn(proj);
 
       // Environmental particles (gravitational pull inward for void!)
       if (!opts.reducedEffects) {

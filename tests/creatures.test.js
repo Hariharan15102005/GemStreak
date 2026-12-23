@@ -499,3 +499,56 @@ test('shared biomechanics module covers 10 locomotion profiles, 2-bone IK, wing 
   const bioSrc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'biomechanics.js'), 'utf8');
   assert.ok(!/creature\.id\s*===/.test(bioSrc));
 });
+
+test('creature3d.mount renders all 12 creatures across IDLE, SPECIAL_ACTION & RESTING with zero errors', () => {
+  const creature3d = require('../scripts/creature3d.js');
+
+  const noop = () => {};
+  const gradMock = () => ({ addColorStop: noop });
+  const ctxMock = {
+    save: noop, restore: noop, scale: noop, translate: noop, rotate: noop,
+    clearRect: noop, beginPath: noop, closePath: noop, moveTo: noop, lineTo: noop,
+    quadraticCurveTo: noop, arc: noop, ellipse: noop, fill: noop, stroke: noop,
+    setLineDash: noop,
+    createRadialGradient: gradMock,
+    createLinearGradient: gradMock,
+    fillStyle: '', strokeStyle: '', lineWidth: 1, lineCap: 'round',
+    globalAlpha: 1, globalCompositeOperation: 'source-over', shadowColor: '', shadowBlur: 0,
+  };
+  const canvasMock = {
+    width: 0, height: 0, style: {}, className: '', parentElement: null,
+    setAttribute: noop, getContext: () => ctxMock,
+    remove() { this.parentElement = null; },
+  };
+  const hostMock = {
+    innerHTML: '',
+    appendChild(child) { child.parentElement = hostMock; },
+  };
+
+  const prevDoc = global.document;
+  const prevRaf = global.requestAnimationFrame;
+  const prevCaf = global.cancelAnimationFrame;
+  global.document = { createElement: () => ({ ...canvasMock, style: {} }) };
+  global.requestAnimationFrame = () => 1;
+  global.cancelAnimationFrame = noop;
+
+  try {
+    for (const c of creatures.CREATURES) {
+      for (const tier of [1, 3, 5]) {
+        const renderer = creature3d.mount(hostMock, c, {
+          width: 124, height: 124, tier, reducedMotion: true,
+        });
+        assert.ok(renderer, `mount failed for ${c.id}`);
+        // Exercise IDLE, SPECIAL_ACTION (beams/wings/heads/tentacles!), and RESTING (sleep poses!)
+        renderer.update({ state: 'IDLE', tier });
+        renderer.update({ state: 'SPECIAL_ACTION', tier, isRare: true });
+        renderer.update({ state: 'RESTING', tier });
+        renderer.destroy();
+      }
+    }
+  } finally {
+    global.document = prevDoc;
+    global.requestAnimationFrame = prevRaf;
+    global.cancelAnimationFrame = prevCaf;
+  }
+});
