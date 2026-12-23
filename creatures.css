@@ -23,6 +23,34 @@
   pointer-events: none;
 }
 
+/* Compact edge-safe adaptation on dense problem / contest pages */
+.gs-profile-stage.gs-layout-problem {
+  width: 112px;
+}
+.gs-profile-stage.gs-layout-problem .gs-creature-actor {
+  width: 96px;
+  height: 96px;
+}
+.gs-profile-stage.gs-layout-contest,
+.gs-profile-stage.gs-layout-submissions {
+  width: 126px;
+}
+.gs-profile-stage.gs-layout-contest .gs-creature-actor,
+.gs-profile-stage.gs-layout-submissions .gs-creature-actor {
+  width: 108px;
+  height: 108px;
+}
+
+@media (max-width: 768px) {
+  .gs-profile-stage {
+    width: 98px;
+  }
+  .gs-profile-stage .gs-creature-actor {
+    width: 84px;
+    height: 84px;
+  }
+}
+
 .gs-creature-actor {
   position: relative;
   width: 124px;

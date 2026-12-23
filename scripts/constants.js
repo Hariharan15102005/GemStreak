@@ -114,6 +114,7 @@
     USERS_PREFIX: 'gemstreak_user_',
     NOTIFIED_ACHIEVEMENTS: 'gemstreak_notified_achievements',
     NOTIFIED_EVOLUTIONS: 'gemstreak_notified_evolutions',
+    COMPANION_STATE: 'gemstreak_companion_state',
   });
 
   const SCHEMA_VERSION = 4; // v4: adds 12-level mythical creature evolution & behaviour settings (keeps v3 submissions/checkpoints)

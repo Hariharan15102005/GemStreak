@@ -322,14 +322,18 @@
     let timer = null;
     let soundTimers = [];
     let currentState = STATES.IDLE;
-    let lastSpecialAt = 0;
+    let lastSpecialAt = Number(options.initialLastSpecialAt || 0);
     let lastClickAt = 0;
     let lastInteractAt = 0;
     let isClickPlaying = false;
     let queuedClick = false;
     let activeClickActionId = null;
-    let currentZoneId = 'br';
-    let facing = 1;
+    let allowedZones = Array.isArray(options.allowedZones) && options.allowedZones.length > 0
+      ? [...options.allowedZones]
+      : null;
+    let currentZoneId =
+      options.initialZoneId && SAFE_ZONES[options.initialZoneId] ? options.initialZoneId : 'br';
+    let facing = options.initialFacing === -1 ? -1 : 1;
     const stageEl = options.stageEl || null;
     const soundManager = options.soundManager || null;
     const useViewportRoaming = Boolean(options.useViewportRoaming && stageEl);
@@ -375,12 +379,27 @@
 
     function pickNextZone() {
       const zones =
-        creature.behaviour && Array.isArray(creature.behaviour.roamZones)
-          ? creature.behaviour.roamZones
-          : ['br'];
+        allowedZones && allowedZones.length > 0
+          ? allowedZones
+          : creature.behaviour && Array.isArray(creature.behaviour.roamZones)
+            ? creature.behaviour.roamZones
+            : ['br'];
       const others = zones.filter((z) => z !== currentZoneId);
       if (others.length === 0) return zones[0] || 'br';
       return others[Math.floor(Math.random() * others.length)];
+    }
+
+    function setAllowedZones(nextZones) {
+      if (!Array.isArray(nextZones) || nextZones.length === 0) {
+        allowedZones = null;
+        return;
+      }
+      allowedZones = nextZones.filter((z) => Boolean(SAFE_ZONES[z]));
+      if (allowedZones.length > 0 && !allowedZones.includes(currentZoneId)) {
+        currentZoneId = allowedZones[0];
+        // Gently relocate to a safe zone for the new page layout without resetting state.
+        moveStageToZone(currentZoneId, 1200);
+      }
     }
 
     function applyClasses(state) {
@@ -663,10 +682,21 @@
     }
 
     function resetPosition() {
-      currentZoneId = 'br';
+      const fallbackZone = allowedZones && allowedZones.length > 0 ? allowedZones[0] : 'br';
+      currentZoneId = fallbackZone;
       facing = 1;
-      moveStageToZone('br', 600);
+      moveStageToZone(fallbackZone, 600);
       applyClasses(currentState);
+    }
+
+    function getSnapshot() {
+      return {
+        creatureId: creature.id,
+        zoneId: currentZoneId,
+        facing,
+        state: currentState,
+        lastSpecialAt,
+      };
     }
 
     function clampToViewport() {
@@ -733,12 +763,27 @@
       }
     }
 
-    // Initialize position & play entrance state cleanly.
+    // Initialize position (respecting persisted zone & allowedZones for this page layout).
+    const initialZone =
+      allowedZones && allowedZones.length > 0 && !allowedZones.includes(currentZoneId)
+        ? allowedZones[0]
+        : currentZoneId;
+    currentZoneId = initialZone;
     if (useViewportRoaming) {
-      moveStageToZone('br', 0);
+      moveStageToZone(currentZoneId, 0);
     }
-    const startState =
-      !config.reducedMotion && creature.allowedStates.includes(STATES.ENTERING)
+    const validInitialState =
+      options.initialState &&
+      creature.allowedStates.includes(options.initialState) &&
+      options.initialState !== STATES.SPECIAL_ACTION &&
+      options.initialState !== STATES.EVOLVING
+        ? options.initialState
+        : null;
+    const startState = validInitialState
+      ? validInitialState
+      : !options.skipEntrance &&
+          !config.reducedMotion &&
+          creature.allowedStates.includes(STATES.ENTERING)
         ? STATES.ENTERING
         : STATES.IDLE;
     applyClasses(startState);
@@ -750,6 +795,7 @@
     return {
       getState: () => currentState,
       getZone: () => currentZoneId,
+      getSnapshot,
       getClickState: () => ({
         isPlaying: isClickPlaying,
         isQueued: queuedClick,
@@ -766,6 +812,7 @@
       triggerSpecialAction,
       triggerInteraction,
       triggerHover,
+      setAllowedZones,
       resetPosition,
       clampToViewport,
       setPaused,

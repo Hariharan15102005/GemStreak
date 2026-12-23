@@ -13,6 +13,11 @@
 (function () {
   'use strict';
 
+  // Guard top-level window only so embedded iframes never spawn duplicate companions.
+  if (typeof window !== 'undefined' && window !== window.top) {
+    return;
+  }
+
   const GS = globalThis.GemStreak;
   if (!GS || !GS.constants || !GS.heatmapManager || !GS.achievementEngine) {
     return;
@@ -224,21 +229,15 @@
     if (!currentState) return;
     const settings = currentState.settings || {};
 
-    if (!settings.enabled || !shouldCustomizeCurrentPage()) {
-      heatmapManager.restoreAll(document);
-      if (creatureStage) {
-        if (!shouldCustomizeCurrentPage()) {
-          creatureStage.unmount();
-        } else {
-          creatureStage.syncStage(currentState.evolution, settings);
-        }
-      }
-      return;
+    // Global living companion runs on ALL LeetCode pages (not gated to profile or heatmap setting).
+    if (creatureStage && currentState.evolution) {
+      creatureStage.syncStage(currentState.evolution, settings, location.pathname);
     }
 
-    // Sync living mythical companion on the user's own profile page.
-    if (creatureStage && currentState.evolution) {
-      creatureStage.syncStage(currentState.evolution, settings);
+    // Heatmap customization stays strictly on the signed-in user's own profile page.
+    if (!settings.enabled || !shouldCustomizeCurrentPage()) {
+      heatmapManager.restoreAll(document);
+      return;
     }
 
     const found = heatmapManager.findHeatmapSvg(document);
@@ -348,9 +347,13 @@
           if (
             target.id === 'gemstreak-hover-tooltip' ||
             target.id === 'gemstreak-toast' ||
+            target.id === 'gemstreak-creature-stage' ||
+            target.id === 'gemstreak-evolution-overlay' ||
             (target.closest &&
               (target.closest('#gemstreak-toast') ||
                 target.closest('#gemstreak-hover-tooltip') ||
+                target.closest('#gemstreak-creature-stage') ||
+                target.closest('#gemstreak-evolution-overlay') ||
                 target.closest('[data-gemstreak-legend="1"]')))
           ) {
             continue;
@@ -387,9 +390,17 @@
     window.addEventListener('visibilitychange', () => {
       if (creatureStage) {
         creatureStage.setPaused(document.hidden);
+        if (document.hidden && typeof creatureStage.flushPersist === 'function') {
+          creatureStage.flushPersist();
+        }
       }
       if (!document.hidden && shouldCustomizeCurrentPage()) {
         scheduleApply(200);
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (creatureStage && typeof creatureStage.flushPersist === 'function') {
+        creatureStage.flushPersist();
       }
     });
   }
@@ -433,7 +444,14 @@
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local') return;
       const keys = Object.keys(changes);
-      if (keys.some((k) => k.startsWith('gemstreak_'))) {
+      // Ignore frequent companion position snapshots so moving never triggers GET_STATE loops.
+      if (
+        keys.some(
+          (k) =>
+            k.startsWith('gemstreak_') &&
+            k !== constants.STORAGE_KEYS.COMPANION_STATE
+        )
+      ) {
         chrome.runtime.sendMessage({ type: MESSAGES.GET_STATE }, (response) => {
           if (chrome.runtime.lastError || !response || !response.ok) return;
           currentState = response.state;

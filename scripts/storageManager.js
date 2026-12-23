@@ -270,6 +270,27 @@
     return true;
   }
 
+  async function getCompanionState() {
+    const items = await storageGet([STORAGE_KEYS.COMPANION_STATE]);
+    const raw = items[STORAGE_KEYS.COMPANION_STATE];
+    if (!raw || typeof raw !== 'object') return null;
+    return raw;
+  }
+
+  async function saveCompanionState(snapshot) {
+    if (!snapshot || typeof snapshot !== 'object' || !snapshot.creatureId) return;
+    await storageSet({
+      [STORAGE_KEYS.COMPANION_STATE]: {
+        creatureId: String(snapshot.creatureId),
+        zoneId: String(snapshot.zoneId || 'br'),
+        facing: snapshot.facing === -1 ? -1 : 1,
+        state: String(snapshot.state || 'IDLE'),
+        lastSpecialAt: Number(snapshot.lastSpecialAt || 0),
+        updatedAt: Date.now(),
+      },
+    });
+  }
+
   return Object.freeze({
     createEmptyCheckpoint,
     createEmptySyncMeta,
@@ -287,5 +308,7 @@
     hasAchievementBeenNotified,
     hasEvolutionBeenNotified,
     markEvolutionNotified,
+    getCompanionState,
+    saveCompanionState,
   });
 });

@@ -322,3 +322,58 @@ test('profile page companion never displays creature name, caption, plate, or ti
     assert.equal(visibleText, '');
   }
 });
+
+test('global companion layout detection, safe zones, and persistent state hydration work across pages', () => {
+  globalThis.GemStreak = globalThis.GemStreak || {};
+  globalThis.GemStreak.creatures = creatures;
+  globalThis.GemStreak.creatureArt = creatureArt;
+  globalThis.GemStreak.creatureBehaviour = creatureBehaviour;
+  const creatureStage = require('../scripts/creatureStage.js');
+
+  assert.equal(creatureStage.detectPageLayout('/'), 'home');
+  assert.equal(creatureStage.detectPageLayout('/problems/two-sum/description/'), 'problem');
+  assert.equal(creatureStage.detectPageLayout('/contest/weekly-contest-420/'), 'contest');
+  assert.equal(creatureStage.detectPageLayout('/submissions/'), 'submissions');
+  assert.equal(creatureStage.detectPageLayout('/discuss/'), 'discuss');
+  assert.equal(creatureStage.detectPageLayout('/u/coder42/'), 'profile');
+  assert.equal(creatureStage.detectPageLayout('/explore/'), 'general');
+
+  const phoenix = creatures.getCreatureById('phoenix');
+  assert.deepEqual(creatureStage.getLayoutAllowedZones('problem', phoenix), ['br', 'tr']);
+  assert.deepEqual(creatureStage.getLayoutAllowedZones('contest', phoenix), ['br', 'bl']);
+  assert.deepEqual(creatureStage.getLayoutAllowedZones('submissions', phoenix), ['br', 'bl']);
+  assert.deepEqual(creatureStage.getLayoutAllowedZones('profile', phoenix), phoenix.behaviour.roamZones);
+
+  // Hydrating persisted snapshot skips entrance and preserves zone, facing, and state.
+  const mockEl = {
+    classList: { add() {}, remove() {}, toggle() {} },
+    setAttribute() {},
+    removeAttribute() {},
+    style: { setProperty() {} },
+  };
+  const ctrl = creatureBehaviour.createController(mockEl, phoenix, {
+    initialZoneId: 'bl',
+    initialFacing: -1,
+    initialState: 'OBSERVING',
+    initialLastSpecialAt: 123456,
+    skipEntrance: true,
+    reducedMotion: true,
+  });
+
+  const snap = ctrl.getSnapshot();
+  assert.equal(snap.zoneId, 'bl');
+  assert.equal(snap.facing, -1);
+  assert.equal(snap.state, 'OBSERVING');
+  assert.equal(snap.lastSpecialAt, 123456);
+
+  // Switching to problem page layout shifts out of 'bl' into a safe edge zone without resetting state.
+  ctrl.setAllowedZones(['br', 'tr']);
+  assert.ok(['br', 'tr'].includes(ctrl.getZone()));
+  assert.equal(ctrl.getState(), 'OBSERVING');
+  ctrl.destroy();
+
+  // Verify top-frame guard & label-free rule remain enforced in content.js.
+  const contentSrc = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert.ok(contentSrc.includes('window !== window.top'));
+  assert.ok(contentSrc.includes('COMPANION_STATE'));
+});

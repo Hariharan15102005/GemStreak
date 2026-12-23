@@ -10,7 +10,7 @@
  */
 (function (root, factory) {
   const GS = root.GemStreak || {};
-  const api = factory(GS.creatures, GS.creatureArt, GS.creatureBehaviour, GS.soundManager);
+  const api = factory(GS.creatures, GS.creatureArt, GS.creatureBehaviour, GS.soundManager, GS.storageManager);
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
@@ -20,21 +20,84 @@
   creaturesMod,
   creatureArt,
   creatureBehaviour,
-  soundMod
+  soundMod,
+  storageManager
 ) {
   'use strict';
 
   const STAGE_ID = 'gemstreak-creature-stage';
   const EVO_OVERLAY_ID = 'gemstreak-evolution-overlay';
+  const STATE_FRESH_MS = 2 * 60 * 60 * 1000;
 
   let mountedEl = null;
   let controller = null;
   let sound = null;
   let mountedCreatureId = null;
+  let currentLayout = 'general';
   let nearPointerTimer = null;
   let pointerListenerBound = false;
   let resizeListenerBound = false;
   let activeEvoTimer = null;
+  let persistTimer = null;
+
+  /**
+   * Detect the active LeetCode page layout so roaming stays clear of core UI
+   * (problem statements, code editor, test cases, contest controls, nav bars).
+   */
+  function detectPageLayout(pathname = typeof location !== 'undefined' ? location.pathname : '/') {
+    const p = String(pathname || '/').toLowerCase();
+    if (/^\/problems\/[^/]+/.test(p)) return 'problem';
+    if (/^\/contest(\/|$)/.test(p)) return 'contest';
+    if (/^\/submissions(\/|$)/.test(p)) return 'submissions';
+    if (/^\/discuss(\/|$)/.test(p)) return 'discuss';
+    if (/^\/u\/[^/]+/.test(p)) return 'profile';
+    if (p === '/' || p === '') return 'home';
+    return 'general';
+  }
+
+  function getLayoutAllowedZones(layout, creature) {
+    const base =
+      creature && creature.behaviour && Array.isArray(creature.behaviour.roamZones)
+        ? creature.behaviour.roamZones
+        : ['br'];
+    if (layout === 'problem') {
+      // Problem page: keep strictly to far right safe edge so editor & testcases stay unobstructed.
+      return ['br', 'tr'];
+    }
+    if (layout === 'contest' || layout === 'submissions') {
+      return ['br', 'bl'];
+    }
+    return base;
+  }
+
+  function applyLayoutClass(stageEl, layout) {
+    if (!stageEl) return;
+    const layouts = ['problem', 'contest', 'submissions', 'discuss', 'profile', 'home', 'general'];
+    for (const l of layouts) stageEl.classList.remove(`gs-layout-${l}`);
+    stageEl.classList.add(`gs-layout-${layout}`);
+    stageEl.setAttribute('data-gs-layout', layout);
+  }
+
+  function schedulePersist() {
+    if (!storageManager || !controller || typeof storageManager.saveCompanionState !== 'function') return;
+    if (persistTimer) return;
+    persistTimer = setTimeout(() => {
+      persistTimer = null;
+      if (controller && typeof controller.getSnapshot === 'function') {
+        storageManager.saveCompanionState(controller.getSnapshot()).catch(() => {});
+      }
+    }, 350);
+  }
+
+  function flushPersist() {
+    if (persistTimer) {
+      clearTimeout(persistTimer);
+      persistTimer = null;
+    }
+    if (storageManager && controller && typeof controller.getSnapshot === 'function') {
+      storageManager.saveCompanionState(controller.getSnapshot()).catch(() => {});
+    }
+  }
 
   function ensureSound(settings = {}) {
     if (!soundMod || typeof soundMod.createSoundManager !== 'function') return null;
@@ -92,6 +155,7 @@
   }
 
   function unmount() {
+    flushPersist();
     if (controller) {
       controller.destroy();
       controller = null;
@@ -165,7 +229,19 @@
     }, Math.min(1600, Math.max(900, Number(action.durationMs || 1400))));
   }
 
-  function syncStage(evolution, settings = {}) {
+  async function hydratePersistedState(creatureId) {
+    if (!storageManager || typeof storageManager.getCompanionState !== 'function') return null;
+    try {
+      const snap = await storageManager.getCompanionState();
+      if (!snap || snap.creatureId !== creatureId) return null;
+      if (Date.now() - Number(snap.updatedAt || 0) > STATE_FRESH_MS) return null;
+      return snap;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function syncStage(evolution, settings = {}, pathname = typeof location !== 'undefined' ? location.pathname : '/') {
     if (!creaturesMod || !creatureArt || !creatureBehaviour) return;
     if (!settings.creatureVisible || !evolution || !evolution.active) {
       unmount();
@@ -175,6 +251,9 @@
     }
 
     const creature = evolution.active;
+    const layout = detectPageLayout(pathname);
+    currentLayout = layout;
+    const allowedZones = getLayoutAllowedZones(layout, creature);
     const intensity = settings.animationIntensity || 'normal';
     const particleIntensity = settings.particleIntensity || intensity;
     const reducedEffects = Boolean(settings.reducedEffects);
@@ -183,7 +262,10 @@
 
     const snd = ensureSound(settings);
 
+    // Preserve the SAME living creature instance across SPA route transitions!
     if (mountedEl && mountedCreatureId === creature.id && controller) {
+      applyLayoutClass(mountedEl, layout);
+      controller.setAllowedZones(allowedZones);
       controller.updateOptions({ roaming, interactive, intensity, reducedEffects });
       if (snd && settings.ambientSoundEnabled && settings.soundEnabled && !settings.soundMuted) {
         snd.startAmbient(creature.soundProfile || creature.id);
@@ -191,92 +273,107 @@
       return;
     }
 
-    unmount();
+    const mountWithSnapshot = (saved) => {
+      // Guard against race if another sync mounted the same creature during async read.
+      if (mountedEl && mountedCreatureId === creature.id && controller) return;
+      unmount();
 
-    const stage = document.createElement('aside');
-    stage.id = STAGE_ID;
-    stage.className = 'gs-profile-stage';
-    stage.setAttribute('aria-label', 'Interactive companion');
+      const stage = document.createElement('aside');
+      stage.id = STAGE_ID;
+      stage.className = 'gs-profile-stage';
+      stage.setAttribute('aria-label', 'Interactive companion');
+      applyLayoutClass(stage, layout);
 
-    const actor = document.createElement('div');
-    actor.className = 'gs-creature-actor';
-    actor.setAttribute('role', 'button');
-    actor.setAttribute('tabindex', '0');
-    actor.setAttribute('aria-label', 'Interact with companion');
-    actor.innerHTML =
-      `<div class="gs-stage-aura" aria-hidden="true"></div>` +
-      buildParticlesHtml(creature, particleIntensity, reducedEffects) +
-      creatureArt.renderCreatureSvg(creature.id, { size: 120, includeLabel: false });
+      const actor = document.createElement('div');
+      actor.className = 'gs-creature-actor';
+      actor.setAttribute('role', 'button');
+      actor.setAttribute('tabindex', '0');
+      actor.setAttribute('aria-label', 'Interact with companion');
+      actor.innerHTML =
+        `<div class="gs-stage-aura" aria-hidden="true"></div>` +
+        buildParticlesHtml(creature, particleIntensity, reducedEffects) +
+        creatureArt.renderCreatureSvg(creature.id, { size: 120, includeLabel: false });
 
-    stage.appendChild(actor);
-    document.body.appendChild(stage);
+      stage.appendChild(actor);
+      document.body.appendChild(stage);
 
-    mountedEl = stage;
-    mountedCreatureId = creature.id;
+      mountedEl = stage;
+      mountedCreatureId = creature.id;
 
-    controller = creatureBehaviour.createController(actor, creature, {
-      stageEl: stage,
-      useViewportRoaming: true,
-      roaming,
-      interactive,
-      intensity,
-      reducedEffects,
-      soundManager: snd,
-      onClickBurst: ({ creature: c, action, reducedEffects: red }) => {
-        spawnClickBurst(actor, c, action, red);
-      },
-    });
+      controller = creatureBehaviour.createController(actor, creature, {
+        stageEl: stage,
+        useViewportRoaming: true,
+        roaming,
+        interactive,
+        intensity,
+        reducedEffects,
+        allowedZones,
+        initialZoneId: saved ? saved.zoneId : undefined,
+        initialFacing: saved ? saved.facing : undefined,
+        initialState: saved ? saved.state : undefined,
+        initialLastSpecialAt: saved ? saved.lastSpecialAt : undefined,
+        skipEntrance: Boolean(saved),
+        soundManager: snd,
+        onStateChange: () => schedulePersist(),
+        onClickBurst: ({ creature: c, action, reducedEffects: red }) => {
+          spawnClickBurst(actor, c, action, red);
+        },
+      });
 
-    let clickDelayTimer = null;
-    const triggerSig = () => {
-      if (snd) snd.unlock();
-      if (clickDelayTimer) {
-        clearTimeout(clickDelayTimer);
-        clickDelayTimer = null;
-        if (controller) controller.triggerInteractionEvent('double_click');
-        return;
-      }
-      clickDelayTimer = setTimeout(() => {
-        clickDelayTimer = null;
-        if (controller) controller.triggerInteractionEvent('single_click');
-      }, 220);
-    };
-    const triggerRare = (e) => {
-      if (e) e.preventDefault();
-      if (clickDelayTimer) {
-        clearTimeout(clickDelayTimer);
-        clickDelayTimer = null;
-      }
-      if (snd) snd.unlock();
-      if (controller) controller.triggerInteractionEvent('double_click');
-    };
-    actor.addEventListener('click', triggerSig);
-    actor.addEventListener('dblclick', triggerRare);
-    actor.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
+      let clickDelayTimer = null;
+      const triggerSig = () => {
         if (snd) snd.unlock();
-        if (controller) {
-          controller.triggerInteractionEvent(e.shiftKey ? 'double_click' : 'single_click');
+        if (clickDelayTimer) {
+          clearTimeout(clickDelayTimer);
+          clickDelayTimer = null;
+          if (controller) controller.triggerInteractionEvent('double_click');
+          return;
         }
-      }
-    });
-    actor.addEventListener(
-      'mouseenter',
-      () => {
-        if (controller) controller.triggerHover();
-      },
-      { passive: true }
-    );
+        clickDelayTimer = setTimeout(() => {
+          clickDelayTimer = null;
+          if (controller) controller.triggerInteractionEvent('single_click');
+        }, 220);
+      };
+      const triggerRare = (e) => {
+        if (e) e.preventDefault();
+        if (clickDelayTimer) {
+          clearTimeout(clickDelayTimer);
+          clickDelayTimer = null;
+        }
+        if (snd) snd.unlock();
+        if (controller) controller.triggerInteractionEvent('double_click');
+      };
+      actor.addEventListener('click', triggerSig);
+      actor.addEventListener('dblclick', triggerRare);
+      actor.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (snd) snd.unlock();
+          if (controller) {
+            controller.triggerInteractionEvent(e.shiftKey ? 'double_click' : 'single_click');
+          }
+        }
+      });
+      actor.addEventListener(
+        'mouseenter',
+        () => {
+          if (controller) controller.triggerHover();
+        },
+        { passive: true }
+      );
 
-    if (interactive && !pointerListenerBound) {
-      window.addEventListener('mousemove', handlePointerProximity, { passive: true });
-      pointerListenerBound = true;
-    }
-    if (!resizeListenerBound) {
-      window.addEventListener('resize', handleResize, { passive: true });
-      resizeListenerBound = true;
-    }
+      if (interactive && !pointerListenerBound) {
+        window.addEventListener('mousemove', handlePointerProximity, { passive: true });
+        pointerListenerBound = true;
+      }
+      if (!resizeListenerBound) {
+        window.addEventListener('resize', handleResize, { passive: true });
+        resizeListenerBound = true;
+      }
+    };
+
+    // Hydrate persisted state asynchronously so page reloads preserve position, facing & state.
+    hydratePersistedState(creature.id).then(mountWithSnapshot);
   }
 
   function resetPosition() {
@@ -387,9 +484,12 @@
   }
 
   return Object.freeze({
+    detectPageLayout,
+    getLayoutAllowedZones,
     buildParticlesHtml,
     spawnClickBurst,
     syncStage,
+    flushPersist,
     resetPosition,
     setPaused,
     unmount,
