@@ -41,8 +41,8 @@
         "scripts/creatureArt.js",
         "scripts/soundManager.js",
         "scripts/creatureBehaviour.js",
-        "scripts/creatureStage.js",
         "scripts/storageManager.js",
+        "scripts/creatureStage.js",
         "scripts/heatmapManager.js",
         "content.js"
       ],

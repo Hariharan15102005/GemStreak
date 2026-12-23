@@ -372,8 +372,18 @@ test('global companion layout detection, safe zones, and persistent state hydrat
   assert.equal(ctrl.getState(), 'OBSERVING');
   ctrl.destroy();
 
-  // Verify top-frame guard & label-free rule remain enforced in content.js.
+  // Verify top-frame guard, storage fallback & label-free rule remain enforced in content.js.
   const contentSrc = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
   assert.ok(contentSrc.includes('window !== window.top'));
   assert.ok(contentSrc.includes('COMPANION_STATE'));
+  assert.ok(contentSrc.includes('loadFallbackFromStorage'));
+
+  // Verify manifest loads storageManager.js BEFORE creatureStage.js so persistence works.
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+  const jsList = manifest.content_scripts[0].js;
+  assert.ok(
+    jsList.indexOf('scripts/storageManager.js') < jsList.indexOf('scripts/creatureStage.js'),
+    'storageManager.js must load before creatureStage.js in manifest.json'
+  );
+  assert.deepEqual(manifest.content_scripts[0].matches, ['https://leetcode.com/*']);
 });

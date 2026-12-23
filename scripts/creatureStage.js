@@ -39,6 +39,7 @@
   let resizeListenerBound = false;
   let activeEvoTimer = null;
   let persistTimer = null;
+  let isMounting = false;
 
   /**
    * Detect the active LeetCode page layout so roaming stays clear of core UI
@@ -155,6 +156,7 @@
   }
 
   function unmount() {
+    isMounting = false;
     flushPersist();
     if (controller) {
       controller.destroy();
@@ -274,6 +276,11 @@
     }
 
     const mountWithSnapshot = (saved) => {
+      isMounting = false;
+      if (!document.body) {
+        document.addEventListener('DOMContentLoaded', () => mountWithSnapshot(saved), { once: true });
+        return;
+      }
       // Guard against race if another sync mounted the same creature during async read.
       if (mountedEl && mountedCreatureId === creature.id && controller) return;
       unmount();
@@ -372,8 +379,14 @@
       }
     };
 
+    // Guard against duplicate parallel async hydrations on rapid DOM/route events.
+    if (isMounting) return;
+    isMounting = true;
+
     // Hydrate persisted state asynchronously so page reloads preserve position, facing & state.
-    hydratePersistedState(creature.id).then(mountWithSnapshot);
+    hydratePersistedState(creature.id)
+      .then(mountWithSnapshot)
+      .catch(() => mountWithSnapshot(null));
   }
 
   function resetPosition() {

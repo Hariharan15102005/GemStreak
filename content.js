@@ -406,15 +406,52 @@
   }
 
   /**
+   * Direct local-storage fallback so the companion mounts on EVERY LeetCode page
+   * immediately even if the MV3 service worker is cold-starting or asleep.
+   */
+  async function loadFallbackFromStorage() {
+    if (currentState) return;
+    try {
+      const settings = await storageManager.getSettings();
+      const username = await storageManager.getActiveUsername();
+      let lifetimeSolved = 0;
+      let selectedCreatureId = null;
+      if (username) {
+        const userData = await storageManager.getUserData(username);
+        if (userData) {
+          selectedCreatureId = userData.selectedCreatureId || null;
+          if (typeof userData.lifetimeUniqueSolved === 'number') {
+            lifetimeSolved = userData.lifetimeUniqueSolved;
+          } else if (Array.isArray(userData.submissions)) {
+            lifetimeSolved = new Set(userData.submissions.map((s) => s.slug).filter(Boolean)).size;
+          }
+        }
+      }
+      if (!currentState && GS.creatures && creatureStage) {
+        const evolution = GS.creatures.computeEvolution(lifetimeSolved, selectedCreatureId);
+        creatureStage.syncStage(evolution, settings, location.pathname);
+      }
+    } catch (_) {
+      // Non-fatal: background message response will initialize state shortly.
+    }
+  }
+
+  /**
    * Fetch initial state from the background service worker.
    */
   function loadInitialState() {
+    // Immediately ensure the creature appears on every LeetCode page without waiting on worker wake.
+    loadFallbackFromStorage();
+
     chrome.runtime.sendMessage(
       { type: MESSAGES.GET_STATE, refreshIfStale: true },
       (response) => {
-        if (chrome.runtime.lastError || !response || !response.ok) return;
+        if (chrome.runtime.lastError || !response || !response.ok) {
+          loadFallbackFromStorage();
+          return;
+        }
         currentState = response.state;
-        scheduleApply(100);
+        scheduleApply(50);
       }
     );
   }
