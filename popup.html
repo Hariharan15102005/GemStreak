@@ -54,6 +54,39 @@
       <button id="statusBannerAction" class="banner-action" type="button" hidden></button>
     </div>
 
+    <!-- Persistent Live 3D Showroom / Preview Arena (shared above Sanctuary & Collection) -->
+    <section id="creatureShowcase" class="creature-showcase" aria-label="Interactive creature preview">
+      <div class="showcase-bg" aria-hidden="true"></div>
+      <div class="showcase-top">
+        <div class="showcase-pills">
+          <span id="showcaseStatusPill" class="showcase-status-pill is-equipped">
+            <span class="pill-dot" aria-hidden="true"></span>
+            <span id="showcaseStatusText">EQUIPPED</span>
+          </span>
+          <span id="showcaseLevelPill" class="showcase-lvl-pill">LVL 1 / 12</span>
+        </div>
+        <span id="userChip" class="user-chip" hidden></span>
+      </div>
+
+      <div id="showcaseStage" class="showcase-stage" role="button" tabindex="0" aria-label="Interactive creature preview stage"></div>
+
+      <div class="showcase-meta">
+        <div class="showcase-sub">
+          <span id="showcaseClass" class="showcase-class">Mythic Companion</span>
+          <span class="meta-dot">·</span>
+          <span id="showcaseTierTag" class="showcase-tier-tag">Awakening</span>
+          <span class="meta-dot">·</span>
+          <span id="showcaseActionTag" class="showcase-action-tag">Wing Stretch</span>
+        </div>
+      </div>
+
+      <div class="preview-actions">
+        <button id="equipCreatureBtn" class="btn btn-equip" type="button" disabled>Equipped</button>
+        <button id="returnEquippedBtn" class="btn btn-ghost btn-compact" type="button" title="Return to your equipped companion" hidden>Back to Equipped</button>
+      </div>
+      <div id="previewNotice" class="preview-notice" hidden></div>
+    </section>
+
     <!-- Primary Tab Navigation -->
     <nav class="tab-bar" role="tablist" aria-label="GemStreak views">
       <button id="tabSanctuary" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panelSanctuary">Sanctuary</button>
@@ -167,32 +200,12 @@
 
     <!-- SANCTUARY PANEL -->
     <main id="panelSanctuary" class="panel" role="tabpanel" aria-labelledby="tabSanctuary">
-      <!-- Creature Showcase Arena -->
-      <section id="creatureShowcase" class="creature-showcase" aria-label="Active creature showcase">
-        <div class="showcase-bg" aria-hidden="true"></div>
-        <div class="showcase-top">
-          <div class="showcase-eyebrow">ACTIVE GUARDIAN</div>
-          <span id="userChip" class="user-chip" hidden></span>
-        </div>
-
-        <div id="showcaseStage" class="showcase-stage" role="button" tabindex="0" title="Click to trigger signature action"></div>
-
-        <div class="showcase-meta">
-          <div id="showcaseName" class="showcase-name">BABY GRIFFIN</div>
-          <div class="showcase-sub">
-            <span id="showcaseClass" class="showcase-class">Mythic Companion</span>
-            <span class="meta-dot">·</span>
-            <span id="showcaseActionTag" class="showcase-action-tag">Wing Stretch</span>
-          </div>
-        </div>
-      </section>
-
       <!-- Creature Status & Lifetime Unique Progression -->
       <section class="status-panel" aria-label="Creature evolution status">
         <div class="status-panel-grid">
           <div class="sp-row">
-            <span class="sp-label">Current Creature</span>
-            <span id="spCurrentCreature" class="sp-value sp-accent">BABY GRIFFIN</span>
+            <span class="sp-label">Equipped Guardian</span>
+            <span id="spCurrentCreature" class="sp-value sp-accent">LVL 1 · Mythic Companion</span>
           </div>
           <div class="sp-row">
             <span class="sp-label">Lifetime Unique Solved</span>
@@ -204,11 +217,11 @@
           </div>
           <div class="sp-row">
             <span class="sp-label">Next Evolution</span>
-            <span id="spNextEvo" class="sp-value">PHOENIX</span>
+            <span id="spNextEvo" class="sp-value">LVL 2</span>
           </div>
           <div class="sp-row">
             <span class="sp-label">Remaining</span>
-            <span id="spRemaining" class="sp-value">50</span>
+            <span id="spRemaining" class="sp-value">250</span>
           </div>
         </div>
         <div class="evo-progress-wrap">
@@ -377,8 +390,8 @@
     <section id="panelCollection" class="panel" role="tabpanel" aria-labelledby="tabCollection" hidden>
       <div class="collection-header">
         <div>
-          <h2 class="section-title">Creature Collection</h2>
-          <p class="collection-sub">Click any unlocked guardian to equip it on your LeetCode profile.</p>
+          <h2 class="section-title">Creature Showroom</h2>
+          <p class="collection-sub">Click any guardian — locked or unlocked — for a temporary live 3D preview. Equipping is always explicit.</p>
         </div>
       </div>
       <div id="collectionGrid" class="collection-grid"></div>
@@ -400,6 +413,7 @@
   <script src="scripts/creature3d.js"></script>
   <script src="scripts/soundManager.js"></script>
   <script src="scripts/creatureBehaviour.js"></script>
+  <script src="scripts/previewSession.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

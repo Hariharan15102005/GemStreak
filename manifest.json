@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GemStreak — LeetCode Gemstone Heatmap",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Mythical creature evolution companion & five-tier gemstone heatmap for LeetCode. Evolve from Baby Griffin to The Eternal God while tracking daily Accepted submissions.",
   "icons": {
     "16": "assets/icons/icon16.png",

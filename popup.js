@@ -7,8 +7,23 @@
   'use strict';
 
   const GS = globalThis.GemStreak;
-  const { constants, dateUtils, achievementEngine, creatures, creatureArt, creature3d, creatureBehaviour, soundManager } = GS;
+  const {
+    constants,
+    dateUtils,
+    achievementEngine,
+    creatures,
+    creatureArt,
+    creature3d,
+    creatureBehaviour,
+    soundManager,
+    previewSession: previewSessionMod,
+  } = GS;
   const { MESSAGES, TIER_BY_ID } = constants;
+
+  const LOCK_ICON_SVG =
+    '<svg viewBox="0 0 16 16" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="7.2" width="9.6" height="6.8" rx="1.6"/><path d="M5.4 7.2V5a2.6 2.6 0 0 1 5.2 0v2.2"/></svg>';
+  const CHECK_ICON_SVG =
+    '<svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3.2 8.4 6.6 11.8 12.8 4.4"/></svg>';
 
   const els = {
     headerLevelPill: document.getElementById('headerLevelPill'),
@@ -25,13 +40,20 @@
     panelCollection: document.getElementById('panelCollection'),
     collectionCountPill: document.getElementById('collectionCountPill'),
     collectionGrid: document.getElementById('collectionGrid'),
-    // Showcase & status panel
+    // Showroom / temporary preview arena
     creatureShowcase: document.getElementById('creatureShowcase'),
+    showcaseStatusPill: document.getElementById('showcaseStatusPill'),
+    showcaseStatusText: document.getElementById('showcaseStatusText'),
+    showcaseLevelPill: document.getElementById('showcaseLevelPill'),
     showcaseStage: document.getElementById('showcaseStage'),
-    showcaseName: document.getElementById('showcaseName'),
     showcaseClass: document.getElementById('showcaseClass'),
+    showcaseTierTag: document.getElementById('showcaseTierTag'),
     showcaseActionTag: document.getElementById('showcaseActionTag'),
+    equipCreatureBtn: document.getElementById('equipCreatureBtn'),
+    returnEquippedBtn: document.getElementById('returnEquippedBtn'),
+    previewNotice: document.getElementById('previewNotice'),
     userChip: document.getElementById('userChip'),
+    // Real progression status panel
     spCurrentCreature: document.getElementById('spCurrentCreature'),
     spLifetimeSolved: document.getElementById('spLifetimeSolved'),
     spEvoLevel: document.getElementById('spEvoLevel'),
@@ -107,10 +129,16 @@
 
   let currentState = null;
   let isSyncing = false;
+  let isEquipping = false;
   let showcaseController = null;
   let showcaseRenderer3d = null;
-  let showcaseCreatureId = null;
+  let mountedCreatureId = null;
+  let showcaseClickTimer = null;
+  let previewBurstTimers = new Set();
+  let popupDisposed = false;
+  let stageListenersBound = false;
   let popupSound = soundManager ? soundManager.createSoundManager(constants.DEFAULT_SETTINGS) : null;
+  const session = previewSessionMod.createPreviewSession({ creaturesMod: creatures });
 
   function renderGemSvg(tierId) {
     const tier = TIER_BY_ID[tierId] || TIER_BY_ID.none;
@@ -204,13 +232,20 @@
     els.tabCollection.classList.toggle('is-active', !isSanctuary);
     els.tabCollection.setAttribute('aria-selected', String(!isSanctuary));
     els.panelCollection.hidden = isSanctuary;
+  }
 
-    if (showcaseController) {
-      showcaseController.setPaused(!isSanctuary || document.hidden);
+  function clearPreviewBurstTimers() {
+    for (const id of previewBurstTimers) {
+      clearTimeout(id);
+    }
+    previewBurstTimers.clear();
+    if (els.showcaseStage) {
+      els.showcaseStage.querySelectorAll('.gs-burst-layer').forEach((n) => n.remove());
     }
   }
 
   function spawnShowcaseBurst(creature, action, reducedEffects) {
+    if (popupDisposed || !els.showcaseStage) return;
     els.showcaseStage.querySelectorAll('.gs-burst-layer').forEach((n) => n.remove());
     const layer = document.createElement('div');
     layer.className = 'gs-burst-layer';
@@ -241,90 +276,91 @@
     }
 
     els.showcaseStage.appendChild(layer);
-    setTimeout(() => {
+    const tid = setTimeout(() => {
+      previewBurstTimers.delete(tid);
       if (layer.parentElement) layer.remove();
     }, 1300);
+    previewBurstTimers.add(tid);
   }
 
-  function renderShowcase(evolution, settings) {
-    const creature = evolution.active;
-    const tierObj = evolution.activeTier || { tier: 1, name: 'Awakening' };
+  function updateShowcaseControls(view) {
+    const creature = view.previewCreature;
+    const tierObj = view.previewTier || creatures.EVOLUTION_TIERS[0];
+
     document.documentElement.style.setProperty('--creature-primary', creature.energyPrimary);
     document.documentElement.style.setProperty('--creature-accent', creature.energyAccent);
     document.documentElement.style.setProperty('--creature-glow', creature.energyGlow);
 
-    els.headerLevelPill.textContent = `LVL ${evolution.evolutionLevel} / ${evolution.totalLevels}`;
-    els.showcaseName.textContent = creature.name;
-    els.showcaseClass.textContent = `${creature.classification} · ${tierObj.name}`;
+    els.creatureShowcase.classList.toggle('is-previewing', view.isPreviewing);
+    els.creatureShowcase.classList.toggle('is-locked-preview', view.isLockedPreview);
+
+    els.showcaseStatusPill.className = 'showcase-status-pill';
+    if (view.isLockedPreview) {
+      els.showcaseStatusPill.classList.add('is-locked-preview');
+      els.showcaseStatusText.textContent = 'LOCKED PREVIEW';
+    } else if (view.isPreviewing) {
+      els.showcaseStatusPill.classList.add('is-preview');
+      els.showcaseStatusText.textContent = 'PREVIEWING';
+    } else {
+      els.showcaseStatusPill.classList.add('is-equipped');
+      els.showcaseStatusText.textContent = 'EQUIPPED';
+    }
+
+    els.showcaseLevelPill.textContent = `LVL ${creature.level} / ${creatures.CREATURES.length}`;
+    els.showcaseClass.textContent = creature.classification;
+    els.showcaseTierTag.textContent = tierObj.name;
     els.showcaseActionTag.textContent = creature.signatureName;
 
-    // Status panel
-    els.spCurrentCreature.textContent = creature.name;
-    els.spLifetimeSolved.textContent = evolution.lifetimeUniqueSolved.toLocaleString();
-    els.spEvoLevel.textContent = `${evolution.evolutionLevel} / ${evolution.totalLevels}`;
-    els.spNextEvo.textContent = evolution.next ? evolution.next.name : 'SUPREME';
-    els.spRemaining.textContent = evolution.next ? evolution.remaining.toLocaleString() : '0';
-    els.evoProgressFill.style.width = `${evolution.progressPct}%`;
-    els.evoProgressFill.style.background = creature.energyAccent;
-    els.evoProgressPct.textContent = `${evolution.progressPct}%`;
+    // Explicit Equip button state (strictly gated by real unlock status).
+    els.equipCreatureBtn.className = 'btn btn-equip';
+    if (isEquipping) {
+      els.equipCreatureBtn.disabled = true;
+      els.equipCreatureBtn.textContent = 'Equipping…';
+    } else if (view.isLockedPreview) {
+      els.equipCreatureBtn.disabled = true;
+      els.equipCreatureBtn.classList.add('is-locked');
+      els.equipCreatureBtn.innerHTML = `${LOCK_ICON_SVG} Locked · ${view.remainingToUnlock.toLocaleString()} more solved`;
+    } else if (view.isEquippedPreview) {
+      els.equipCreatureBtn.disabled = true;
+      els.equipCreatureBtn.classList.add('is-equipped');
+      els.equipCreatureBtn.innerHTML = `${CHECK_ICON_SVG} Equipped`;
+    } else {
+      els.equipCreatureBtn.disabled = false;
+      els.equipCreatureBtn.textContent = 'Equip This Creature';
+    }
 
+    els.returnEquippedBtn.hidden = !view.isPreviewing;
+    if (view.isPreviewing) {
+      els.previewNotice.hidden = false;
+      els.previewNotice.className = `preview-notice${view.isLockedPreview ? ' is-locked' : ''}`;
+      els.previewNotice.textContent = view.isLockedPreview
+        ? 'Temporary preview — real progress & LeetCode companion are unchanged.'
+        : 'Temporary preview — click Equip to update your LeetCode companion.';
+    } else {
+      els.previewNotice.hidden = true;
+    }
+  }
+
+  function mountPreviewCreature(view, settings, forcedSeq = null) {
+    if (popupDisposed || !view) return;
+    const creature = view.previewCreature;
+    const tierObj = view.previewTier || creatures.EVOLUTION_TIERS[0];
     const intensity = settings.animationIntensity || 'normal';
     const particleIntensity = settings.particleIntensity || intensity;
     const reducedEffects = Boolean(settings.reducedEffects);
+    const reducedMotion = Boolean(
+      typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+
     if (popupSound) popupSound.updateSettings(settings);
+    updateShowcaseControls(view);
 
-    if (showcaseCreatureId !== creature.id || !showcaseController) {
+    // If the exact same creature is already mounted and no fresh switch seq was requested, update in place.
+    if (forcedSeq === null && mountedCreatureId === creature.id && showcaseController) {
       if (showcaseRenderer3d) {
-        showcaseRenderer3d.destroy();
-        showcaseRenderer3d = null;
-      }
-      if (showcaseController) showcaseController.destroy();
-      showcaseCreatureId = creature.id;
-      const host = document.createElement('div');
-      host.className = 'gs-creature-host3d';
-      els.showcaseStage.innerHTML = '';
-      els.showcaseStage.appendChild(host);
-
-      if (creature3d && typeof creature3d.mount === 'function') {
-        showcaseRenderer3d = creature3d.mount(host, creature, {
-          width: 128,
-          height: 124,
-          tier: tierObj.tier,
-          particleIntensity,
-          reducedEffects,
-        });
-      }
-      if (!showcaseRenderer3d) {
-        host.innerHTML =
-          (reducedEffects ? '' : buildShowcaseParticles(creature, particleIntensity)) +
-          creatureArt.renderCreatureSvg(creature.id, { size: 120 });
-      }
-
-      showcaseController = creatureBehaviour.createController(els.showcaseStage, creature, {
-        roaming: false, // Keep centered cleanly in popup showcase arena.
-        interactive: settings.creatureInteractive !== false,
-        intensity,
-        reducedEffects,
-        soundManager: popupSound,
-        onClickBurst: ({ creature: c, action, reducedEffects: red }) => {
-          els.showcaseActionTag.textContent = action.label;
-          if (showcaseRenderer3d) {
-            showcaseRenderer3d.update({ state: 'SPECIAL_ACTION', tier: tierObj.tier, isRare: Boolean(action && action.isRare) });
-          }
-          spawnShowcaseBurst(c, action, red);
-        },
-        onStateChange: (nextState, c, action) => {
-          if (showcaseRenderer3d) {
-            showcaseRenderer3d.update({ state: nextState, tier: tierObj.tier, isRare: Boolean(action && action.isRare) });
-          }
-          if (nextState !== 'SPECIAL_ACTION') {
-            els.showcaseActionTag.textContent = c.signatureName;
-          }
-        },
-      });
-    } else {
-      if (showcaseRenderer3d) {
-        showcaseRenderer3d.update({ tier: tierObj.tier, reducedEffects });
+        showcaseRenderer3d.update({ tier: tierObj.tier, reducedEffects, paused: document.hidden });
       }
       showcaseController.updateOptions({
         roaming: false,
@@ -332,53 +368,218 @@
         intensity,
         reducedEffects,
       });
+      return;
+    }
+
+    let seq = forcedSeq;
+    if (seq === null) {
+      const mountStart = session.beginMount();
+      if (!mountStart.ok) return;
+      seq = mountStart.seq;
+    }
+
+    clearPreviewBurstTimers();
+    if (showcaseClickTimer) {
+      clearTimeout(showcaseClickTimer);
+      showcaseClickTimer = null;
+    }
+
+    const host = document.createElement('div');
+    host.className = 'gs-creature-host3d';
+    els.showcaseStage.innerHTML = '';
+    els.showcaseStage.appendChild(host);
+
+    let localRenderer = null;
+    if (creature3d && typeof creature3d.mount === 'function') {
+      localRenderer = creature3d.mount(host, creature, {
+        width: 128,
+        height: 118,
+        tier: tierObj.tier,
+        particleIntensity,
+        reducedEffects,
+        reducedMotion,
+        paused: document.hidden,
+      });
+    }
+    if (!localRenderer) {
+      host.innerHTML =
+        (reducedEffects ? '' : buildShowcaseParticles(creature, particleIntensity)) +
+        creatureArt.renderCreatureSvg(creature.id, { size: 114, includeLabel: false });
+    }
+
+    const localController = creatureBehaviour.createController(els.showcaseStage, creature, {
+      roaming: false,
+      interactive: settings.creatureInteractive !== false,
+      intensity,
+      reducedEffects,
+      reducedMotion,
+      soundManager: popupSound,
+      onClickBurst: ({ creature: c, action, reducedEffects: red }) => {
+        if (popupDisposed || session.getSessionSeq() !== seq) return;
+        els.showcaseActionTag.textContent = action.label;
+        if (localRenderer) {
+          localRenderer.update({
+            state: 'SPECIAL_ACTION',
+            tier: tierObj.tier,
+            isRare: Boolean(action && action.isRare),
+          });
+        }
+        spawnShowcaseBurst(c, action, red);
+      },
+      onStateChange: (nextState, c, action) => {
+        if (popupDisposed || session.getSessionSeq() !== seq) return;
+        if (localRenderer) {
+          localRenderer.update({
+            state: nextState,
+            tier: tierObj.tier,
+            isRare: Boolean(action && action.isRare),
+          });
+        }
+        if (nextState !== 'SPECIAL_ACTION') {
+          els.showcaseActionTag.textContent = c.signatureName;
+        }
+      },
+    });
+
+    const registered = session.registerResources(seq, {
+      clearTimers: () => {
+        clearPreviewBurstTimers();
+        if (showcaseClickTimer) {
+          clearTimeout(showcaseClickTimer);
+          showcaseClickTimer = null;
+        }
+      },
+      stopAudio: () => {
+        if (popupSound) popupSound.stopAmbient();
+      },
+      destroyController: () => {
+        localController.destroy();
+        if (showcaseController === localController) showcaseController = null;
+      },
+      destroyRenderer: () => {
+        if (localRenderer) localRenderer.destroy();
+        if (showcaseRenderer3d === localRenderer) showcaseRenderer3d = null;
+      },
+      clearDom: () => {
+        if (els.showcaseStage) els.showcaseStage.innerHTML = '';
+        if (session.getSessionSeq() === seq) mountedCreatureId = null;
+      },
+    });
+
+    if (!registered) return; // Stale mount from rapid switching already disposed.
+
+    showcaseRenderer3d = localRenderer;
+    showcaseController = localController;
+    mountedCreatureId = creature.id;
+  }
+
+  function renderRealStatusPanel(evolution) {
+    // Strictly reflects REAL persistent LeetCode progress — never affected by temporary preview!
+    els.headerLevelPill.textContent = `LVL ${evolution.evolutionLevel} / ${evolution.totalLevels}`;
+    els.spCurrentCreature.textContent = `LVL ${evolution.active.level} · ${evolution.active.classification}`;
+    els.spLifetimeSolved.textContent = evolution.lifetimeUniqueSolved.toLocaleString();
+    els.spEvoLevel.textContent = `${evolution.evolutionLevel} / ${evolution.totalLevels}`;
+    els.spNextEvo.textContent = evolution.next ? `LVL ${evolution.next.level} · ${evolution.next.classification}` : 'SUPREME';
+    els.spRemaining.textContent = evolution.next ? evolution.remaining.toLocaleString() : '0';
+    els.evoProgressFill.style.width = `${evolution.progressPct}%`;
+    els.evoProgressFill.style.background = evolution.active.energyAccent;
+    els.evoProgressPct.textContent = `${evolution.progressPct}%`;
+  }
+
+  function startPreview(creatureId) {
+    if (popupDisposed || !currentState) return;
+    const res = session.selectPreview(creatureId);
+    if (!res.ok) return;
+    const settings = currentState.settings || constants.DEFAULT_SETTINGS;
+    mountPreviewCreature(res.view, settings, res.seq);
+    renderCollection(res.view);
+  }
+
+  function handleReturnToEquipped() {
+    if (popupDisposed || !currentState) return;
+    const res = session.returnToEquipped();
+    if (!res.ok) return;
+    const settings = currentState.settings || constants.DEFAULT_SETTINGS;
+    mountPreviewCreature(res.view, settings, res.seq);
+    renderCollection(res.view);
+  }
+
+  async function handleEquipPreview() {
+    if (popupDisposed || isEquipping || !currentState) return;
+    const before = session.getViewState();
+    if (!before.canEquip) return;
+
+    isEquipping = true;
+    updateShowcaseControls(before);
+    const res = await session.equipCurrentPreview((creatureId) =>
+      sendMessage({ type: MESSAGES.SELECT_CREATURE, creatureId })
+    );
+    isEquipping = false;
+
+    if (popupDisposed) return;
+    if (res && res.ok && res.result && res.result.state) {
+      renderState(res.result.state);
+    } else {
+      updateShowcaseControls(session.getViewState());
     }
   }
 
-  function renderCollection(evolution) {
-    const unlockedSet = new Set(evolution.unlockedIds || []);
+  function renderCollection(view) {
+    const unlockedSet = new Set(view.unlockedIds || []);
     els.collectionCountPill.textContent = `${unlockedSet.size}/${creatures.CREATURES.length}`;
 
     const html = creatures.CREATURES.map((c) => {
       const unlocked = unlockedSet.has(c.id);
-      const active = evolution.active && evolution.active.id === c.id;
-      const badgeClass = active ? 'is-active' : unlocked ? 'is-unlocked' : '';
-      const badgeLabel = active ? 'Active' : unlocked ? 'Unlocked' : 'Locked';
+      const isEquipped = view.equippedCreatureId === c.id;
+      const isPreviewing = view.previewCreatureId === c.id;
+      const badgeClass = isEquipped
+        ? 'is-equipped'
+        : isPreviewing
+          ? 'is-previewing'
+          : unlocked
+            ? 'is-unlocked'
+            : 'is-locked';
+      const badgeHtml = isEquipped
+        ? `${CHECK_ICON_SVG} Equipped`
+        : isPreviewing
+          ? 'Previewing'
+          : unlocked
+            ? 'Unlocked'
+            : `${LOCK_ICON_SVG} Locked`;
       const reqLabel =
         c.requiredSolved === 0
-          ? 'Unlocked at start'
-          : `${c.requiredSolved.toLocaleString()} unique solved`;
+          ? 'Starter'
+          : `${c.requiredSolved.toLocaleString()} solved`;
 
       return `<button
         type="button"
-        class="col-card${active ? ' is-active' : ''}${unlocked ? '' : ' is-locked'}"
+        class="col-card${isEquipped ? ' is-equipped' : ''}${isPreviewing ? ' is-previewing' : ''}${unlocked ? '' : ' is-locked'}"
         data-creature-id="${c.id}"
+        aria-pressed="${String(isPreviewing)}"
+        aria-label="Preview Level ${c.level} ${c.classification} (${unlocked ? (isEquipped ? 'Equipped' : 'Unlocked') : `Locked, requires ${reqLabel}`})"
         style="--card-primary:${c.energyPrimary};--card-accent:${c.energyAccent};--card-glow:${c.energyGlow};"
-        ${unlocked ? '' : 'disabled aria-disabled="true"'}
       >
         <div class="col-card-head">
           <span class="col-lvl">LVL ${c.level}</span>
-          <span class="col-badge ${badgeClass}">${badgeLabel}</span>
+          <span class="col-badge ${badgeClass}">${badgeHtml}</span>
         </div>
-        <div class="col-art">${creatureArt.renderCreatureSvg(c.id, { locked: !unlocked, size: 74 })}</div>
-        <div class="col-name">${c.name}</div>
+        <div class="col-art">${creatureArt.renderCreatureSvg(c.id, { locked: !unlocked, size: 74, includeLabel: false })}</div>
         <div class="col-class">${c.classification}</div>
         <div class="col-desc">${c.description}</div>
-        <div class="col-req">${unlocked ? c.signatureName : `Requires ${reqLabel}`}</div>
+        <div class="col-req">
+          <span>${unlocked ? c.signatureName : reqLabel}</span>
+          <span class="col-preview-hint">${isPreviewing ? 'Live' : 'Preview'}</span>
+        </div>
       </button>`;
     }).join('');
 
     els.collectionGrid.innerHTML = html;
 
-    els.collectionGrid.querySelectorAll('.col-card:not(:disabled)').forEach((btn) => {
-      btn.addEventListener('click', async () => {
+    els.collectionGrid.querySelectorAll('.col-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
         const creatureId = btn.getAttribute('data-creature-id');
         if (!creatureId) return;
-        const res = await sendMessage({ type: MESSAGES.SELECT_CREATURE, creatureId });
-        if (res && res.ok && res.state) {
-          renderState(res.state);
-          setActiveTab('sanctuary');
-        }
+        startPreview(creatureId);
       });
     });
   }
@@ -410,9 +611,17 @@
       els.openProfileLink.textContent = 'Open LeetCode';
     }
 
-    // Creature showcase & collection
-    renderShowcase(evolution, settings);
-    renderCollection(evolution);
+    // Sync real persistent equipped state into isolated preview session without hijacking active preview.
+    const view = session.syncEquipped({
+      equippedCreatureId: evolution.active && evolution.active.id,
+      lifetimeUniqueSolved: evolution.lifetimeUniqueSolved,
+      unlockedIds: evolution.unlockedIds,
+    });
+
+    // Live 3D preview showroom (temporary) + Collection + Real progression status panel
+    mountPreviewCreature(view, settings);
+    renderCollection(view);
+    renderRealStatusPanel(evolution);
     els.lifetimeSourceNote.textContent =
       state.lifetimeSolvedSource === 'leetcode_stats'
         ? 'LeetCode lifetime stats'
@@ -585,11 +794,9 @@
     if (response && response.ok && response.state) renderState(response.state);
   }
 
-  // Event bindings
-  els.tabSanctuary.addEventListener('click', () => setActiveTab('sanctuary'));
-  els.tabCollection.addEventListener('click', () => setActiveTab('collection'));
-  let showcaseClickTimer = null;
-  els.showcaseStage.addEventListener('click', () => {
+  // Named preview stage interaction listeners (explicitly removable on popup teardown).
+  function onStageClick() {
+    if (popupDisposed) return;
     if (popupSound) popupSound.unlock();
     if (showcaseClickTimer) {
       clearTimeout(showcaseClickTimer);
@@ -599,28 +806,113 @@
     }
     showcaseClickTimer = setTimeout(() => {
       showcaseClickTimer = null;
-      if (showcaseController) showcaseController.triggerInteractionEvent('single_click');
+      if (!popupDisposed && showcaseController) {
+        showcaseController.triggerInteractionEvent('single_click');
+      }
     }, 220);
-  });
-  els.showcaseStage.addEventListener('dblclick', (e) => {
+  }
+
+  function onStageDblClick(e) {
     e.preventDefault();
+    if (popupDisposed) return;
     if (showcaseClickTimer) {
       clearTimeout(showcaseClickTimer);
       showcaseClickTimer = null;
     }
     if (popupSound) popupSound.unlock();
     if (showcaseController) showcaseController.triggerInteractionEvent('double_click');
-  });
-  els.showcaseStage.addEventListener('keydown', (e) => {
+  }
+
+  function onStageKeyDown(e) {
+    if (popupDisposed) return;
     if ((e.key === 'Enter' || e.key === ' ') && showcaseController) {
       e.preventDefault();
       if (popupSound) popupSound.unlock();
       showcaseController.triggerInteractionEvent(e.shiftKey ? 'double_click' : 'single_click');
     }
-  });
-  els.showcaseStage.addEventListener('mouseenter', () => {
-    if (showcaseController) showcaseController.triggerHover();
-  });
+  }
+
+  function onStageMouseEnter() {
+    if (!popupDisposed && showcaseController) showcaseController.triggerHover();
+  }
+
+  function bindStageListeners() {
+    if (stageListenersBound || !els.showcaseStage) return;
+    els.showcaseStage.addEventListener('click', onStageClick);
+    els.showcaseStage.addEventListener('dblclick', onStageDblClick);
+    els.showcaseStage.addEventListener('keydown', onStageKeyDown);
+    els.showcaseStage.addEventListener('mouseenter', onStageMouseEnter);
+    stageListenersBound = true;
+  }
+
+  function unbindStageListeners() {
+    if (!stageListenersBound || !els.showcaseStage) return;
+    els.showcaseStage.removeEventListener('click', onStageClick);
+    els.showcaseStage.removeEventListener('dblclick', onStageDblClick);
+    els.showcaseStage.removeEventListener('keydown', onStageKeyDown);
+    els.showcaseStage.removeEventListener('mouseenter', onStageMouseEnter);
+    stageListenersBound = false;
+  }
+
+  function onVisibilityChange() {
+    if (popupDisposed) return;
+    document.body.classList.toggle('is-paused', document.hidden);
+    if (document.hidden) {
+      clearPreviewBurstTimers();
+      if (showcaseClickTimer) {
+        clearTimeout(showcaseClickTimer);
+        showcaseClickTimer = null;
+      }
+      if (showcaseController) showcaseController.setPaused(true);
+      if (showcaseRenderer3d) showcaseRenderer3d.update({ paused: true });
+      if (popupSound) popupSound.stopAmbient();
+    } else {
+      if (showcaseController) showcaseController.setPaused(false);
+      if (showcaseRenderer3d) showcaseRenderer3d.update({ paused: false });
+    }
+  }
+
+  function onRuntimeMessage(message) {
+    if (!popupDisposed && message && message.type === MESSAGES.STATE_UPDATED && message.payload) {
+      renderState(message.payload);
+    }
+  }
+
+  function teardownPopupPreview() {
+    if (popupDisposed) return;
+    popupDisposed = true;
+    unbindStageListeners();
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    if (chrome && chrome.runtime && chrome.runtime.onMessage) {
+      chrome.runtime.onMessage.removeListener(onRuntimeMessage);
+    }
+    if (showcaseClickTimer) {
+      clearTimeout(showcaseClickTimer);
+      showcaseClickTimer = null;
+    }
+    clearPreviewBurstTimers();
+    session.dispose();
+    if (showcaseRenderer3d) {
+      showcaseRenderer3d.destroy();
+      showcaseRenderer3d = null;
+    }
+    if (showcaseController) {
+      showcaseController.destroy();
+      showcaseController = null;
+    }
+    mountedCreatureId = null;
+    if (popupSound) {
+      popupSound.dispose();
+      popupSound = null;
+    }
+  }
+
+  // Event bindings
+  els.tabSanctuary.addEventListener('click', () => setActiveTab('sanctuary'));
+  els.tabCollection.addEventListener('click', () => setActiveTab('collection'));
+  els.equipCreatureBtn.addEventListener('click', handleEquipPreview);
+  els.returnEquippedBtn.addEventListener('click', handleReturnToEquipped);
+  bindStageListeners();
 
   els.refreshBtn.addEventListener('click', () => triggerSync('incremental'));
   els.fullSyncBtn.addEventListener('click', () => triggerSync('full'));
@@ -667,24 +959,12 @@
     if (response && response.ok && response.state) renderState(response.state);
   });
 
-  document.addEventListener('visibilitychange', () => {
-    document.body.classList.toggle('is-paused', document.hidden);
-    if (showcaseController) showcaseController.setPaused(document.hidden);
-    if (showcaseRenderer3d) showcaseRenderer3d.update({ paused: document.hidden });
-    if (popupSound && document.hidden) popupSound.stopAmbient();
-  });
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('pagehide', teardownPopupPreview);
+  window.addEventListener('beforeunload', teardownPopupPreview);
+  window.addEventListener('unload', teardownPopupPreview);
 
-  window.addEventListener('unload', () => {
-    if (showcaseRenderer3d) showcaseRenderer3d.destroy();
-    if (showcaseController) showcaseController.destroy();
-    if (popupSound) popupSound.dispose();
-  });
-
-  chrome.runtime.onMessage.addListener((message) => {
-    if (message && message.type === MESSAGES.STATE_UPDATED && message.payload) {
-      renderState(message.payload);
-    }
-  });
+  chrome.runtime.onMessage.addListener(onRuntimeMessage);
 
   (async function init() {
     const response = await sendMessage({ type: MESSAGES.GET_STATE, refreshIfStale: false });
