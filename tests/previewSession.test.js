@@ -23,19 +23,19 @@ test('initial session reflects real equipped creature and unlock rules', () => {
   const session = previewSession.createPreviewSession({
     creaturesMod: creatures,
     initialEquipped: {
-      equippedCreatureId: 'phoenix',
+      equippedCreatureId: 'godzilla',
       lifetimeUniqueSolved: 300,
     },
   });
 
   const view = session.getViewState();
-  assert.equal(view.equippedCreatureId, 'phoenix');
-  assert.equal(view.previewCreatureId, 'phoenix');
+  assert.equal(view.equippedCreatureId, 'godzilla');
+  assert.equal(view.previewCreatureId, 'godzilla');
   assert.equal(view.isPreviewing, false);
   assert.equal(view.isEquippedPreview, true);
   assert.equal(view.isLockedPreview, false);
   assert.equal(view.canEquip, false);
-  assert.deepEqual(view.unlockedIds, ['baby-griffin', 'phoenix']);
+  assert.deepEqual(view.unlockedIds, ['baby-griffin', 'godzilla']);
   assert.equal(view.previewTier.tier, 2); // 300 in [250, 500) -> Evolved (Tier 2)
   session.dispose();
 });
@@ -45,15 +45,15 @@ test('previewing unlocked creature is temporary and never auto-equips', async ()
   const session = previewSession.createPreviewSession({
     creaturesMod: creatures,
     initialEquipped: {
-      equippedCreatureId: 'phoenix',
-      lifetimeUniqueSolved: 600, // baby-griffin, phoenix, hydra unlocked
+      equippedCreatureId: 'godzilla',
+      lifetimeUniqueSolved: 600, // baby-griffin, godzilla, hydra unlocked
     },
   });
 
   const res = session.selectPreview('hydra');
   assert.equal(res.ok, true);
   assert.equal(res.view.previewCreatureId, 'hydra');
-  assert.equal(res.view.equippedCreatureId, 'phoenix'); // unchanged!
+  assert.equal(res.view.equippedCreatureId, 'godzilla'); // unchanged!
   assert.equal(res.view.isPreviewing, true);
   assert.equal(res.view.isLockedPreview, false);
   assert.equal(res.view.canEquip, true);
@@ -62,7 +62,7 @@ test('previewing unlocked creature is temporary and never auto-equips', async ()
   // Closing without equipping leaves equipped creature unchanged.
   session.dispose();
   assert.equal(session.isDisposed(), true);
-  assert.equal(session.getViewState().equippedCreatureId, 'phoenix');
+  assert.equal(session.getViewState().equippedCreatureId, 'godzilla');
   assert.equal(persistedCalls.length, 0);
 });
 
@@ -152,16 +152,16 @@ test('rapid creature switching disposes previous resources and rejects stale mou
 
 test('explicit equip persists only unlocked creature and reopening creates a fresh session', async () => {
   const persisted = [];
-  let storedEquipped = 'phoenix';
-  const lifetimeUniqueSolved = 2250; // up to godzilla unlocked
+  let storedEquipped = 'godzilla';
+  const lifetimeUniqueSolved = 2250; // up to phoenix unlocked
 
-  // Popup session #1: preview godzilla, explicitly click Equip.
+  // Popup session #1: preview phoenix, explicitly click Equip.
   const p1 = previewSession.createPreviewSession({
     creaturesMod: creatures,
     initialEquipped: { equippedCreatureId: storedEquipped, lifetimeUniqueSolved },
   });
-  p1.selectPreview('godzilla');
-  assert.equal(storedEquipped, 'phoenix'); // still unchanged while previewing
+  p1.selectPreview('phoenix');
+  assert.equal(storedEquipped, 'godzilla'); // still unchanged while previewing
 
   const equipOk = await p1.equipCurrentPreview(async (creatureId) => {
     persisted.push(creatureId);
@@ -174,26 +174,26 @@ test('explicit equip persists only unlocked creature and reopening creates a fre
     };
   });
   assert.equal(equipOk.ok, true);
-  assert.deepEqual(persisted, ['godzilla']);
-  assert.equal(storedEquipped, 'godzilla');
-  assert.equal(p1.getViewState().equippedCreatureId, 'godzilla');
+  assert.deepEqual(persisted, ['phoenix']);
+  assert.equal(storedEquipped, 'phoenix');
+  assert.equal(p1.getViewState().equippedCreatureId, 'phoenix');
   assert.equal(p1.getViewState().isPreviewing, false);
   assert.equal(p1.getViewState().canEquip, false);
   p1.dispose();
 
-  // Popup session #2 (reopen after refresh): starts fresh at newly equipped godzilla.
+  // Popup session #2 (reopen after refresh): starts fresh at newly equipped phoenix.
   const p2 = previewSession.createPreviewSession({
     creaturesMod: creatures,
     initialEquipped: { equippedCreatureId: storedEquipped, lifetimeUniqueSolved },
   });
-  assert.equal(p2.getViewState().equippedCreatureId, 'godzilla');
-  assert.equal(p2.getViewState().previewCreatureId, 'godzilla');
+  assert.equal(p2.getViewState().equippedCreatureId, 'phoenix');
+  assert.equal(p2.getViewState().previewCreatureId, 'phoenix');
   assert.equal(p2.getViewState().isPreviewing, false);
   assert.equal(p2.getViewState().previewTier.tier, 3); // 2250 in [2000, 2500) -> Ascendant
 
   // Background sync during locked preview does not hijack preview or leak unlocks.
   p2.selectPreview('world-eater');
-  p2.syncEquipped({ equippedCreatureId: 'godzilla', lifetimeUniqueSolved: 2260, unlockedIds: ['world-eater'] });
+  p2.syncEquipped({ equippedCreatureId: 'phoenix', lifetimeUniqueSolved: 2260, unlockedIds: ['world-eater'] });
   assert.equal(p2.getViewState().previewCreatureId, 'world-eater');
   assert.equal(p2.getViewState().isLockedPreview, true);
   assert.equal(p2.getViewState().unlockedIds.includes('world-eater'), false);

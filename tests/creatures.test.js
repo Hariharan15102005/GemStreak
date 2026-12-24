@@ -13,16 +13,16 @@ test('all 23 exact evolution milestone boundaries match mandatory configuration'
   const cases = [
     [0, 'baby-griffin', 1],
     [249, 'baby-griffin', 1],
-    [250, 'phoenix', 2],
-    [499, 'phoenix', 2],
+    [250, 'godzilla', 2],
+    [499, 'godzilla', 2],
     [500, 'hydra', 3],
     [999, 'hydra', 3],
     [1000, 'kraken', 4],
     [1499, 'kraken', 4],
     [1500, 'king-kong', 5],
     [1999, 'king-kong', 5],
-    [2000, 'godzilla', 6],
-    [2499, 'godzilla', 6],
+    [2000, 'phoenix', 6],
+    [2499, 'phoenix', 6],
     [2500, 'war-titan', 7],
     [2999, 'war-titan', 7],
     [3000, 'leviathan', 8],
@@ -44,10 +44,10 @@ test('all 23 exact evolution milestone boundaries match mandatory configuration'
   }
 });
 
-test('exact status panel example: 2,250 -> Godzilla (6/12) -> War Titan (250 left, 50%)', () => {
+test('exact status panel example: 2,250 -> Phoenix (6/12) -> War Titan (250 left, 50%)', () => {
   const evo = creatures.computeEvolution(2250);
-  assert.equal(evo.active.id, 'godzilla');
-  assert.equal(evo.active.name, 'GODZILLA');
+  assert.equal(evo.active.id, 'phoenix');
+  assert.equal(evo.active.name, 'PHOENIX');
   assert.equal(evo.evolutionLevel, 6);
   assert.equal(evo.totalLevels, 12);
   assert.equal(evo.next.id, 'war-titan');
@@ -60,14 +60,14 @@ test('exact status panel example: 2,250 -> Godzilla (6/12) -> War Titan (250 lef
 });
 
 test('locked creatures cannot be equipped via computeEvolution', () => {
-  const evo = creatures.computeEvolution(400, 'godzilla');
-  assert.equal(evo.highestUnlocked.id, 'phoenix');
-  assert.equal(evo.active.id, 'phoenix');
+  const evo = creatures.computeEvolution(400, 'phoenix');
+  assert.equal(evo.highestUnlocked.id, 'godzilla');
+  assert.equal(evo.active.id, 'godzilla');
   assert.equal(creatures.isCreatureUnlocked('hydra', 499), false);
   assert.equal(creatures.isCreatureUnlocked('hydra', 500), true);
 
   const custom = creatures.computeEvolution(2250, 'baby-griffin');
-  assert.equal(custom.highestUnlocked.id, 'godzilla');
+  assert.equal(custom.highestUnlocked.id, 'phoenix');
   assert.equal(custom.active.id, 'baby-griffin');
 });
 
@@ -397,11 +397,17 @@ test('5-tier progressive physical evolution grows anatomy and 3D math works with
     ['Awakening', 'Evolved', 'Ascendant', 'Legendary', 'Mythical Apex']
   );
 
-  // Inside Godzilla's band (2000..2500): Tier 1 at 2000, Tier 3 at 2250, Tier 5 at 2450+.
+  // Inside Phoenix's band (2000..2500): Tier 1 at 2000, Tier 3 at 2250, Tier 5 at 2450+.
+  const phx = creatures.getCreatureById('phoenix');
+  assert.equal(creatures.computeEvolutionTier(2000, phx).tier, 1);
+  assert.equal(creatures.computeEvolutionTier(2250, phx).tier, 3);
+  assert.equal(creatures.computeEvolutionTier(2450, phx).tier, 5);
+
+  // Inside Godzilla's band (250..500): Tier 1 at 250, Tier 3 at 375, Tier 5 at 450+.
   const gz = creatures.getCreatureById('godzilla');
-  assert.equal(creatures.computeEvolutionTier(2000, gz).tier, 1);
-  assert.equal(creatures.computeEvolutionTier(2250, gz).tier, 3);
-  assert.equal(creatures.computeEvolutionTier(2450, gz).tier, 5);
+  assert.equal(creatures.computeEvolutionTier(250, gz).tier, 1);
+  assert.equal(creatures.computeEvolutionTier(375, gz).tier, 3);
+  assert.equal(creatures.computeEvolutionTier(450, gz).tier, 5);
 
   // Verify genuine anatomical growth across Tier 1 -> Tier 5.
   const hydra = creatures.getCreatureById('hydra');
