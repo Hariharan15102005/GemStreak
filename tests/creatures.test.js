@@ -15,8 +15,8 @@ test('all 23 exact evolution milestone boundaries match mandatory configuration'
     [249, 'baby-griffin', 1],
     [250, 'godzilla', 2],
     [499, 'godzilla', 2],
-    [500, 'hydra', 3],
-    [999, 'hydra', 3],
+    [500, 'spider', 3],
+    [999, 'spider', 3],
     [1000, 'kraken', 4],
     [1499, 'kraken', 4],
     [1500, 'king-kong', 5],
@@ -63,8 +63,8 @@ test('locked creatures cannot be equipped via computeEvolution', () => {
   const evo = creatures.computeEvolution(400, 'phoenix');
   assert.equal(evo.highestUnlocked.id, 'godzilla');
   assert.equal(evo.active.id, 'godzilla');
-  assert.equal(creatures.isCreatureUnlocked('hydra', 499), false);
-  assert.equal(creatures.isCreatureUnlocked('hydra', 500), true);
+  assert.equal(creatures.isCreatureUnlocked('spider', 499), false);
+  assert.equal(creatures.isCreatureUnlocked('spider', 500), true);
 
   const custom = creatures.computeEvolution(2250, 'baby-griffin');
   assert.equal(custom.highestUnlocked.id, 'phoenix');
@@ -410,10 +410,6 @@ test('5-tier progressive physical evolution grows anatomy and 3D math works with
   assert.equal(creatures.computeEvolutionTier(450, gz).tier, 5);
 
   // Verify genuine anatomical growth across Tier 1 -> Tier 5.
-  const hydra = creatures.getCreatureById('hydra');
-  assert.equal(creature3d.computeTierAnatomy(hydra, 1).headCount, 2);
-  assert.equal(creature3d.computeTierAnatomy(hydra, 5).headCount, 6);
-
   const kraken = creatures.getCreatureById('kraken');
   assert.equal(creature3d.computeTierAnatomy(kraken, 1).tentacleCount, 4);
   assert.equal(creature3d.computeTierAnatomy(kraken, 5).tentacleCount, 8);

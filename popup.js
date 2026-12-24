@@ -14,6 +14,7 @@
     creatures,
     creatureArt,
     creature3d,
+    spiderEngine,
     creatureBehaviour,
     soundManager,
     previewSession: previewSessionMod,
@@ -390,7 +391,19 @@
     els.showcaseStage.appendChild(host);
 
     let localRenderer = null;
-    if (creature3d && typeof creature3d.mount === 'function') {
+    if (creature.specialEngine === 'web_weaver' && spiderEngine && typeof spiderEngine.mount === 'function') {
+      localRenderer = spiderEngine.mount(host, creature, {
+        mode: 'preview',
+        width: 128,
+        height: 118,
+        particleIntensity,
+        reducedEffects,
+        reducedMotion,
+        paused: document.hidden,
+        interactive: settings.creatureInteractive !== false,
+        soundManager: popupSound,
+      });
+    } else if (creature3d && typeof creature3d.mount === 'function') {
       localRenderer = creature3d.mount(host, creature, {
         width: 128,
         height: 118,

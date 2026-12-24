@@ -41,6 +41,7 @@
         "scripts/creatureArt.js",
         "scripts/biomechanics.js",
         "scripts/creature3d.js",
+        "scripts/spiderEngine.js",
         "scripts/soundManager.js",
         "scripts/creatureBehaviour.js",
         "scripts/storageManager.js",

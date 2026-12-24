@@ -441,7 +441,16 @@
 .gs-click-active[data-gs-click-action="solar_rebirth"] .c-wing-l { transform: rotate(-28deg) scaleX(1.1); transition: transform 380ms ease; }
 .gs-click-active[data-gs-click-action="solar_rebirth"] .c-wing-r { transform: rotate(28deg) scaleX(1.1); transition: transform 380ms ease; }
 
-/* 3. Hydra: lunge sway & 3 heads turn independently for coordinated roar */
+/* 3. Spider (Shadow Weaver): silk drop, lunge & reweave */
+@keyframes gs-click-silk-relocate {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(6px, -10px) rotate(-14deg); }
+  62% { transform: translate(-12px, 16px) rotate(12deg); }
+}
+.gs-click-active[data-gs-click-action="silk_relocate"] .gs-creature-svg,
+.gs-click-active[data-gs-click-action="silk_relocate"] .gs-creature-canvas3d {
+  animation: gs-click-silk-relocate 2.5s ease-in-out 1 forwards !important;
+}
 @keyframes gs-click-hydra-lunge {
   0%, 100% { transform: translate(0, 0); }
   28% { transform: translate(-12px, -4px); }

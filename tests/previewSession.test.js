@@ -46,13 +46,13 @@ test('previewing unlocked creature is temporary and never auto-equips', async ()
     creaturesMod: creatures,
     initialEquipped: {
       equippedCreatureId: 'godzilla',
-      lifetimeUniqueSolved: 600, // baby-griffin, godzilla, hydra unlocked
+      lifetimeUniqueSolved: 600, // baby-griffin, godzilla, spider unlocked
     },
   });
 
-  const res = session.selectPreview('hydra');
+  const res = session.selectPreview('spider');
   assert.equal(res.ok, true);
-  assert.equal(res.view.previewCreatureId, 'hydra');
+  assert.equal(res.view.previewCreatureId, 'spider');
   assert.equal(res.view.equippedCreatureId, 'godzilla'); // unchanged!
   assert.equal(res.view.isPreviewing, true);
   assert.equal(res.view.isLockedPreview, false);
@@ -117,8 +117,8 @@ test('rapid creature switching disposes previous resources and rejects stale mou
   const s1 = session.selectPreview('phoenix');
   assert.equal(session.registerResources(s1.seq, makeTrackedResources('phoenix', log)), true);
 
-  // Switch rapidly to hydra -> phoenix must be fully torn down immediately.
-  const s2 = session.selectPreview('hydra');
+  // Switch rapidly to spider -> phoenix must be fully torn down immediately.
+  const s2 = session.selectPreview('spider');
   assert.ok(log.includes('phoenix:destroyRenderer'));
   assert.ok(log.includes('phoenix:destroyController'));
   assert.ok(log.includes('phoenix:clearTimers'));
@@ -131,11 +131,11 @@ test('rapid creature switching disposes previous resources and rejects stale mou
   assert.ok(log.includes('stale-phoenix:destroyRenderer'));
   assert.ok(log.includes('stale-phoenix:destroyController'));
 
-  // Register s2, then rapidly switch to godzilla -> hydra destroyed.
-  assert.equal(session.registerResources(s2.seq, makeTrackedResources('hydra', log)), true);
+  // Register s2, then rapidly switch to godzilla -> spider destroyed.
+  assert.equal(session.registerResources(s2.seq, makeTrackedResources('spider', log)), true);
   const s3 = session.selectPreview('godzilla');
-  assert.ok(log.includes('hydra:destroyRenderer'));
-  assert.ok(log.includes('hydra:destroyController'));
+  assert.ok(log.includes('spider:destroyRenderer'));
+  assert.ok(log.includes('spider:destroyController'));
 
   assert.equal(session.registerResources(s3.seq, makeTrackedResources('godzilla', log)), true);
 

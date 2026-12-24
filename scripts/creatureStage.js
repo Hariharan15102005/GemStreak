@@ -14,6 +14,7 @@
     GS.creatures,
     GS.creatureArt,
     GS.creature3d,
+    GS.spiderEngine,
     GS.creatureBehaviour,
     GS.soundManager,
     GS.storageManager
@@ -27,6 +28,7 @@
   creaturesMod,
   creatureArt,
   creature3d,
+  spiderEngine,
   creatureBehaviour,
   soundMod,
   storageManager
@@ -40,6 +42,7 @@
   let mountedEl = null;
   let controller = null;
   let renderer3d = null;
+  let activeSpider = null;
   let mountedTier = 1;
   let sound = null;
   let mountedCreatureId = null;
@@ -168,6 +171,10 @@
   function unmount() {
     isMounting = false;
     flushPersist();
+    if (activeSpider) {
+      activeSpider.destroy();
+      activeSpider = null;
+    }
     if (renderer3d) {
       renderer3d.destroy();
       renderer3d = null;
@@ -278,6 +285,33 @@
     const interactive = settings.creatureInteractive !== false;
 
     const snd = ensureSound(settings);
+
+    // Special procedural web-building spider engine (profile page exclusive per spec).
+    if (creature.specialEngine === 'web_weaver') {
+      if (layout !== 'profile') {
+        unmount();
+        return;
+      }
+      if (activeSpider && mountedCreatureId === creature.id) {
+        activeSpider.update({ reducedEffects, interactive, soundManager: snd });
+        return;
+      }
+      if (!document.body) {
+        document.addEventListener('DOMContentLoaded', () => syncStage(evolution, settings, pathname), { once: true });
+        return;
+      }
+      unmount();
+      if (spiderEngine && typeof spiderEngine.mount === 'function') {
+        activeSpider = spiderEngine.mount(document.body, creature, {
+          mode: 'viewport',
+          reducedEffects,
+          interactive,
+          soundManager: snd,
+        });
+        mountedCreatureId = creature.id;
+        return;
+      }
+    }
 
     // Preserve the SAME living creature instance across SPA route transitions!
     if (mountedEl && mountedCreatureId === creature.id && controller) {
@@ -448,6 +482,7 @@
   }
 
   function setPaused(paused) {
+    if (activeSpider) activeSpider.update({ paused });
     if (controller) controller.setPaused(paused);
     if (renderer3d) renderer3d.update({ paused });
     if (sound && paused) sound.stopAmbient();

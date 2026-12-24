@@ -568,9 +568,76 @@
       const H = anatomy.accentLight;
 
       // ================================================================
+      // 0. SPIDER (web_weaver fallback in creature3d) — 8 IK legs + teardrop abdomen + cephalothorax + fangs + 8 eyes
+      // ================================================================
+      if (arch === 'spider') {
+        const legPairs = [
+          [-1, 0, -3.5, 4, -20, 18, -1], [-1, 1, -4.5, 1, -24, 4, -1],
+          [-1, 2, -4.5, -2, -23, -10, 1], [-1, 3, -3.5, -5, -19, -22, 1],
+          [1, 0, 3.5, 4, 20, 18, 1], [1, 1, 4.5, 1, 24, 4, 1],
+          [1, 2, 4.5, -2, 23, -10, -1], [1, 3, 3.5, -5, 19, -22, -1],
+        ];
+        for (const [side, idx, rx, ry, tx, ty, bend] of legPairs) {
+          const ph = t * (isWalking ? 12 : 2.1) + (idx + (side === 1 ? 1 : 0)) * 1.4;
+          const liftLeg = isSpecial && idx === 0 ? 10 : Math.cos(ph) * (isWalking ? 4 : 1.1);
+          push(side * 2 + idx * 0.1, () => {
+            drawIKLimb(
+              ctx, proj,
+              { x: rx, y: ry, z: 0 },
+              { x: tx + Math.sin(ph) * 2, y: ty + liftLeg, z: 2 },
+              13, 16, bend, 3.4, P, A, H, { footType: 'talon', footDir: side }
+            );
+          });
+        }
+        // Sculpted teardrop abdomen (opisthosoma)
+        push(0, () => {
+          const by = breath * 0.35;
+          drawHull(ctx, proj, [
+            { x: 0, y: -2 + by, z: 1 },
+            { x: 9, y: -6 + by, z: 2 },
+            { x: 11, y: -15 + by, z: 2 },
+            { x: 6, y: -22 + by, z: 1 },
+            { x: 0, y: -25 + by, z: 0 },
+            { x: -6, y: -22 + by, z: 1 },
+            { x: -11, y: -15 + by, z: 2 },
+            { x: -9, y: -6 + by, z: 2 },
+          ], P, A, H, { lineWidth: 1.15 });
+          // Dorsal diamond marking
+          drawHull(ctx, proj, [
+            { x: 0, y: -19 + by, z: 3 },
+            { x: 3.5, y: -14 + by, z: 3 },
+            { x: 0, y: -9 + by, z: 3 },
+            { x: -3.5, y: -14 + by, z: 3 },
+          ], A, H, '#FFFFFF', { stroke: false });
+        });
+        // Sculpted cephalothorax + fangs + 8 reflective eyes
+        push(4, () => {
+          const by = breath * 0.25;
+          drawHull(ctx, proj, [
+            { x: 0, y: -2 + by, z: 2 },
+            { x: 6.5, y: 1 + by, z: 3 },
+            { x: 6, y: 8 + by, z: 3 },
+            { x: 0, y: 11 + by, z: 2 },
+            { x: -6, y: 8 + by, z: 3 },
+            { x: -6.5, y: 1 + by, z: 3 },
+          ], mixColor(P, '#0F131B', 0.35), A, H, { lineWidth: 1.05 });
+          for (const side of [-1, 1]) {
+            drawHull(ctx, proj, [
+              { x: side * 1.5, y: 10 + by, z: 4 },
+              { x: side * 2.5, y: 14 + by, z: 4 },
+              { x: side * 0.6, y: 14.5 + by, z: 4 },
+            ], '#0F172A', H, '#FFFFFF', { lineWidth: 0.7 });
+          }
+          for (const [ex, ey, er] of [[-1.6, 8.2, 1.0], [1.6, 8.2, 1.0], [-3.4, 7.6, 0.7], [3.4, 7.6, 0.7]]) {
+            const ep = proj({ x: ex, y: ey + by, z: 5 });
+            drawEye(ctx, ep.sx, ep.sy, er * ep.factor, eyesClosedNow, '#E2E8F0');
+          }
+        });
+
+      // ================================================================
       // 1. HYDRA — Coiled serpent body + N independent horned dragon heads
       // ================================================================
-      if (arch === 'hydra') {
+      } else if (arch === 'hydra') {
         if (headBrains.length !== anatomy.headCount) {
           headBrains = bio.createHeadBrains(anatomy.headCount);
         }
