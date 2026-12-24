@@ -532,11 +532,11 @@ body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-ra
   flex-direction: column;
   gap: 8px;
 }
-.achievement-card.tier-silver { background: linear-gradient(145deg, #16181D, rgba(192, 192, 192, 0.2)); border-color: rgba(192, 192, 192, 0.52); }
-.achievement-card.tier-gold { background: linear-gradient(145deg, #1A1608, rgba(255, 215, 0, 0.2)); border-color: rgba(255, 215, 0, 0.52); }
-.achievement-card.tier-diamond { background: linear-gradient(145deg, #0D181E, rgba(185, 242, 255, 0.2)); border-color: rgba(185, 242, 255, 0.54); }
-.achievement-card.tier-ruby { background: linear-gradient(145deg, #1E0B13, rgba(224, 17, 95, 0.28)); border-color: rgba(224, 17, 95, 0.56); }
-.achievement-card.tier-kryptonite { background: linear-gradient(145deg, #160F24, rgba(200, 162, 255, 0.26)); border-color: rgba(200, 162, 255, 0.68); }
+.achievement-card.tier-silver { background: linear-gradient(145deg, #16181D, rgba(192, 192, 192, 0.22)); border-color: rgba(192, 192, 192, 0.6); box-shadow: 0 0 14px rgba(192, 192, 192, 0.22), inset 0 0 16px rgba(192, 192, 192, 0.08); }
+.achievement-card.tier-gold { background: linear-gradient(145deg, #1A1608, rgba(255, 215, 0, 0.22)); border-color: rgba(255, 215, 0, 0.62); box-shadow: 0 0 16px rgba(255, 215, 0, 0.26), inset 0 0 18px rgba(255, 215, 0, 0.09); }
+.achievement-card.tier-diamond { background: linear-gradient(145deg, #0D181E, rgba(185, 242, 255, 0.22)); border-color: rgba(185, 242, 255, 0.65); box-shadow: 0 0 18px rgba(185, 242, 255, 0.28), inset 0 0 18px rgba(185, 242, 255, 0.1); }
+.achievement-card.tier-ruby { background: linear-gradient(145deg, #1E0B13, rgba(224, 17, 95, 0.3)); border-color: rgba(224, 17, 95, 0.68); box-shadow: 0 0 20px rgba(224, 17, 95, 0.34), inset 0 0 20px rgba(224, 17, 95, 0.12); }
+.achievement-card.tier-kryptonite { background: linear-gradient(145deg, #160F24, rgba(200, 162, 255, 0.3)); border-color: rgba(200, 162, 255, 0.78); box-shadow: 0 0 24px rgba(200, 162, 255, 0.42), inset 0 0 22px rgba(200, 162, 255, 0.14); }
 
 .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tier-identity { display: flex; align-items: center; gap: 9px; min-width: 0; }
@@ -568,19 +568,25 @@ body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-ra
   border: 1px solid var(--border-subtle);
   border-radius: 9px;
   padding: 7px 9px;
+  transition: box-shadow 180ms ease, border-color 180ms ease;
 }
+.gem-stat-card.gem-silver { border-color: rgba(192, 192, 192, 0.26); box-shadow: 0 0 10px rgba(192, 192, 192, 0.1); }
+.gem-stat-card.gem-gold { border-color: rgba(255, 215, 0, 0.28); box-shadow: 0 0 12px rgba(255, 215, 0, 0.12); }
+.gem-stat-card.gem-diamond { border-color: rgba(185, 242, 255, 0.3); box-shadow: 0 0 12px rgba(185, 242, 255, 0.14); }
+.gem-stat-card.gem-ruby { border-color: rgba(224, 17, 95, 0.34); box-shadow: 0 0 14px rgba(224, 17, 95, 0.18); }
 .gem-stat-card.gem-kryptonite {
   grid-column: 1 / -1;
-  background: linear-gradient(135deg, #161022, rgba(200, 162, 255, 0.16));
-  border-color: rgba(200, 162, 255, 0.38);
+  background: linear-gradient(135deg, #161022, rgba(200, 162, 255, 0.18));
+  border-color: rgba(200, 162, 255, 0.48);
+  box-shadow: 0 0 18px rgba(200, 162, 255, 0.24), inset 0 0 14px rgba(200, 162, 255, 0.08);
 }
 .gem-stat-head { display: flex; align-items: center; gap: 5px; }
 .swatch { width: 8px; height: 8px; border-radius: 2px; border: 1px solid transparent; flex-shrink: 0; }
-.swatch-silver { background: var(--silver-primary); border-color: var(--silver-accent); }
-.swatch-gold { background: var(--gold-primary); border-color: var(--gold-accent); }
-.swatch-diamond { background: var(--diamond-primary); border-color: var(--diamond-accent); }
-.swatch-ruby { background: var(--ruby-primary); border-color: var(--ruby-accent); }
-.swatch-kryptonite { background: var(--kryptonite-primary); border-color: var(--kryptonite-accent); }
+.swatch-silver { background: var(--silver-primary); border-color: var(--silver-accent); box-shadow: 0 0 6px rgba(192, 192, 192, 0.72); }
+.swatch-gold { background: var(--gold-primary); border-color: var(--gold-accent); box-shadow: 0 0 7px rgba(255, 215, 0, 0.78); }
+.swatch-diamond { background: var(--diamond-primary); border-color: var(--diamond-accent); box-shadow: 0 0 8px rgba(185, 242, 255, 0.85); }
+.swatch-ruby { background: var(--ruby-primary); border-color: var(--ruby-accent); box-shadow: 0 0 9px rgba(224, 17, 95, 0.88); }
+.swatch-kryptonite { background: var(--kryptonite-primary); border-color: var(--kryptonite-accent); box-shadow: 0 0 11px rgba(200, 162, 255, 0.95); }
 .gem-stat-name { font-size: 10.5px; font-weight: 700; }
 .gem-stat-range { margin-left: auto; font-size: 9.5px; color: var(--text-muted); }
 .gem-tier-tag { font-size: 7.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #EDE9FE; background: rgba(200, 162, 255, 0.24); border: 1px solid rgba(200, 162, 255, 0.48); border-radius: 999px; padding: 0 4px; }

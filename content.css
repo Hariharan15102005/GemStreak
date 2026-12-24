@@ -1,50 +1,78 @@
 /* GemStreak — Scoped LeetCode page styles (heatmap cells, legend, tooltip, toast) */
 
-/* Customized SVG heatmap cells */
+/* Customized SVG heatmap cells — escalating luminous gemstone glow */
 svg rect[data-gemstreak-tier] {
   transition: filter 160ms ease, stroke-width 160ms ease;
 }
 
 svg rect[data-gemstreak-tier]:hover {
   stroke-width: 1.5px !important;
-  filter: drop-shadow(0 0 4px var(--gemstreak-glow, rgba(255, 255, 255, 0.25)));
+  filter: drop-shadow(0 0 5px var(--gemstreak-glow, rgba(255, 255, 255, 0.35)));
 }
 
 svg rect[data-gemstreak-tier="silver"] {
   fill: #C0C0C0 !important;
   stroke: #E5E5E5 !important;
+  filter: drop-shadow(0 0 2px rgba(192, 192, 192, 0.45));
+}
+
+svg rect[data-gemstreak-tier="silver"]:hover {
+  stroke-width: 1.45px !important;
+  filter: drop-shadow(0 0 4px rgba(229, 229, 229, 0.85)) drop-shadow(0 0 8px rgba(192, 192, 192, 0.45));
 }
 
 svg rect[data-gemstreak-tier="gold"] {
   fill: #FFD700 !important;
   stroke: #FFE666 !important;
+  filter: drop-shadow(0 0 2.5px rgba(255, 215, 0, 0.55));
+}
+
+svg rect[data-gemstreak-tier="gold"]:hover {
+  stroke-width: 1.5px !important;
+  filter: drop-shadow(0 0 5px rgba(255, 230, 102, 0.9)) drop-shadow(0 0 9px rgba(255, 215, 0, 0.5));
 }
 
 svg rect[data-gemstreak-tier="diamond"] {
   fill: #B9F2FF !important;
   stroke: #E0F9FF !important;
+  filter: drop-shadow(0 0 3px rgba(185, 242, 255, 0.65));
+}
+
+svg rect[data-gemstreak-tier="diamond"]:hover {
+  stroke-width: 1.55px !important;
+  filter: drop-shadow(0 0 5px rgba(224, 249, 255, 0.95)) drop-shadow(0 0 10px rgba(185, 242, 255, 0.55));
 }
 
 svg rect[data-gemstreak-tier="ruby"] {
   fill: #E0115F !important;
   stroke: #FF4D8D !important;
-  filter: drop-shadow(0 0 2px rgba(224, 17, 95, 0.38));
+  filter: drop-shadow(0 0 3.5px rgba(224, 17, 95, 0.7)) drop-shadow(0 0 6px rgba(255, 77, 141, 0.35));
 }
 
 svg rect[data-gemstreak-tier="ruby"]:hover {
-  stroke-width: 1.55px !important;
-  filter: drop-shadow(0 0 5px rgba(224, 17, 95, 0.65));
+  stroke-width: 1.6px !important;
+  filter: drop-shadow(0 0 6px rgba(255, 77, 141, 0.95)) drop-shadow(0 0 12px rgba(224, 17, 95, 0.65));
 }
 
 svg rect[data-gemstreak-tier="kryptonite"] {
   fill: #C8A2FF !important;
   stroke: #E2CCFF !important;
-  filter: drop-shadow(0 0 3px rgba(200, 162, 255, 0.5));
+  filter: drop-shadow(0 0 4px rgba(200, 162, 255, 0.85)) drop-shadow(0 0 8px rgba(200, 162, 255, 0.45));
+  animation: gemstreak-kryptonite-pulse 2.8s ease-in-out infinite;
 }
 
 svg rect[data-gemstreak-tier="kryptonite"]:hover {
-  stroke-width: 1.7px !important;
-  filter: drop-shadow(0 0 7px rgba(200, 162, 255, 0.85));
+  stroke-width: 1.75px !important;
+  filter: drop-shadow(0 0 7px rgba(226, 204, 255, 1)) drop-shadow(0 0 14px rgba(200, 162, 255, 0.8));
+}
+
+@keyframes gemstreak-kryptonite-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 3.5px rgba(200, 162, 255, 0.7)) drop-shadow(0 0 7px rgba(200, 162, 255, 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 0 5.5px rgba(226, 204, 255, 0.95)) drop-shadow(0 0 11px rgba(200, 162, 255, 0.62));
+  }
 }
 
 /* Compact GemStreak Legend below the heatmap */
@@ -125,7 +153,7 @@ svg rect[data-gemstreak-tier="kryptonite"]:hover {
   border-radius: 8px;
   background: rgba(13, 15, 20, 0.96);
   border: 1px solid var(--gemstreak-tip-accent, rgba(255, 255, 255, 0.16));
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), 0 0 14px var(--gemstreak-tip-accent, rgba(255, 255, 255, 0.12)), 0 0 0 1px rgba(255, 255, 255, 0.04);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 11.5px;
   color: #E5E7EB;
@@ -293,6 +321,10 @@ svg rect[data-gemstreak-tier="kryptonite"]:hover {
   .gemstreak-hover-tooltip,
   .gemstreak-toast {
     transition: none !important;
+  }
+
+  svg rect[data-gemstreak-tier="kryptonite"] {
+    animation: none !important;
   }
 
   .gemstreak-toast--kryptonite::after {

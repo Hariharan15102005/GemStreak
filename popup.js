@@ -643,6 +643,7 @@
       tierId === 'kryptonite' ? '#C8A2FF' : today.progress.next ? today.progress.next.primary : '#C0C0C0';
     els.progressFill.style.width = `${today.progress.progressPct}%`;
     els.progressFill.style.background = barColor;
+    els.progressFill.style.boxShadow = `0 0 8px ${barColor}`;
     els.progressMessage.textContent = today.progress.message;
 
     els.silverDays.textContent = String(totals.silverDays);

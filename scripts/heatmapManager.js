@@ -564,7 +564,7 @@
       const itemsHtml = TIERS_ASCENDING.map(
         (t) =>
           `<span class="gemstreak-legend-item" title="${t.label}: ${t.max === Infinity ? `${t.min}+` : `${t.min}–${t.max}`} Accepted submissions per day">` +
-          `<span class="gemstreak-legend-swatch" style="background:${t.primary};border-color:${t.accent};"></span>` +
+          `<span class="gemstreak-legend-swatch" style="background:${t.primary};border-color:${t.accent};box-shadow:0 0 7px ${t.glow};"></span>` +
           `<span class="gemstreak-legend-label">${t.label} ${t.max === Infinity ? `${t.min}+` : `${t.min}–${t.max}`}</span>` +
           `</span>`
       ).join('');
