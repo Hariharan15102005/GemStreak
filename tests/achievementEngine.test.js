@@ -5,24 +5,19 @@ const assert = require('node:assert/strict');
 const constants = require('../scripts/constants.js');
 const engine = require('../scripts/achievementEngine.js');
 
-test('exact gemstone palette (10 HEX colors) and exactly five non-overlapping tiers exist', () => {
+test('exact gemstone palette and five non-overlapping tiers exist', () => {
   assert.equal(constants.TIERS.length, 5);
   const byId = constants.TIER_BY_ID;
 
-  assert.equal(byId.gold.primary, '#806000');
-  assert.equal(byId.gold.accent, '#D4AF37');
-  assert.equal(byId.diamond.primary, '#075477');
-  assert.equal(byId.diamond.accent, '#168AAD');
-  assert.equal(byId.ruby.primary, '#780D2D');
-  assert.equal(byId.ruby.accent, '#B51645');
-  assert.equal(byId.kryptonite.primary, '#14532D');
-  assert.equal(byId.kryptonite.accent, '#22A447');
-  assert.equal(byId.obsidian.primary, '#51216F');
-  assert.equal(byId.obsidian.accent, '#A855F7');
+  assert.equal(byId.silver.primary, '#C0C0C0');
+  assert.equal(byId.gold.primary, '#FFD700');
+  assert.equal(byId.diamond.primary, '#B9F2FF');
+  assert.equal(byId.ruby.primary, '#E0115F');
+  assert.equal(byId.kryptonite.primary, '#C8A2FF');
 
   assert.deepEqual(
     constants.TIERS_ASCENDING.map((t) => t.id),
-    ['gold', 'diamond', 'ruby', 'kryptonite', 'obsidian']
+    ['silver', 'gold', 'diamond', 'ruby', 'kryptonite']
   );
 
   const asc = constants.TIERS_ASCENDING;
@@ -38,17 +33,17 @@ test('exact gemstone palette (10 HEX colors) and exactly five non-overlapping ti
 test('all threshold boundaries map accurately for total Accepted submissions', () => {
   const cases = [
     [0, 'none'],
-    [1, 'gold'],
-    [2, 'gold'],
-    [3, 'diamond'],
-    [4, 'diamond'],
-    [5, 'diamond'],
-    [6, 'ruby'],
-    [9, 'ruby'],
-    [10, 'kryptonite'],
-    [19, 'kryptonite'],
-    [20, 'obsidian'],
-    [50, 'obsidian'],
+    [1, 'silver'],
+    [2, 'silver'],
+    [3, 'gold'],
+    [4, 'gold'],
+    [5, 'gold'],
+    [6, 'diamond'],
+    [9, 'diamond'],
+    [10, 'ruby'],
+    [19, 'ruby'],
+    [20, 'kryptonite'],
+    [50, 'kryptonite'],
   ];
 
   for (const [count, expectedTierId] of cases) {
@@ -62,16 +57,16 @@ test('all threshold boundaries map accurately for total Accepted submissions', (
 
 test('next-tier progress messages use Accepted submission wording', () => {
   assert.equal(engine.getNextTierProgress(0).remaining, 1);
-  assert.equal(engine.getNextTierProgress(0).message, '1 more Accepted submission to unlock GOLD.');
+  assert.equal(engine.getNextTierProgress(0).message, '1 more Accepted submission to unlock SILVER.');
   assert.equal(engine.getNextTierProgress(4).remaining, 2);
-  assert.equal(engine.getNextTierProgress(4).message, '2 more Accepted submissions to unlock RUBY.');
-  assert.equal(engine.getNextTierProgress(19).next.id, 'obsidian');
+  assert.equal(engine.getNextTierProgress(4).message, '2 more Accepted submissions to unlock DIAMOND.');
+  assert.equal(engine.getNextTierProgress(19).next.id, 'kryptonite');
   assert.equal(engine.getNextTierProgress(19).remaining, 1);
   assert.equal(engine.getNextTierProgress(20).next, null);
   assert.equal(engine.getNextTierProgress(20).progressPct, 100);
 });
 
-test('same problem accepted once = 1 (Gold), accepted three times = 3 (Diamond)', () => {
+test('same problem accepted once = 1 (Silver), accepted three times = 3 (Gold)', () => {
   const ts = Math.floor(Date.UTC(2026, 11, 23, 10, 0, 0) / 1000);
 
   const once = engine.analyzeSubmissions(
@@ -79,7 +74,7 @@ test('same problem accepted once = 1 (Gold), accepted three times = 3 (Diamond)'
     { timeZoneMode: 'UTC', todayKey: '2026-12-23' }
   );
   assert.equal(once.today.acceptedCount, 1);
-  assert.equal(once.today.tier.id, 'gold');
+  assert.equal(once.today.tier.id, 'silver');
 
   const threeTimes = engine.analyzeSubmissions(
     [
@@ -90,7 +85,7 @@ test('same problem accepted once = 1 (Gold), accepted three times = 3 (Diamond)'
     { timeZoneMode: 'UTC', todayKey: '2026-12-23' }
   );
   assert.equal(threeTimes.today.acceptedCount, 3);
-  assert.equal(threeTimes.today.tier.id, 'diamond');
+  assert.equal(threeTimes.today.tier.id, 'gold');
   assert.equal(threeTimes.totals.totalAcceptedSubmissions, 3);
   // Slugs metadata is still retained even though counting does not deduplicate by slug.
   assert.deepEqual(threeTimes.daily['2026-12-23'].slugs, ['two-sum']);
@@ -99,7 +94,7 @@ test('same problem accepted once = 1 (Gold), accepted three times = 3 (Diamond)'
 test('mixed repeated and distinct problems count every individual Accepted submission', () => {
   const ts = Math.floor(Date.UTC(2026, 11, 23, 11, 0, 0) / 1000);
 
-  // Spec example: A, A, B, C => 4 Accepted submissions (Diamond)
+  // Spec example: A, A, B, C => 4 Accepted submissions (Gold)
   const example = [
     { id: 1, titleSlug: 'prob-a', timestamp: ts, statusDisplay: 'Accepted' },
     { id: 2, titleSlug: 'prob-a', timestamp: ts + 10, statusDisplay: 'Accepted' },
@@ -108,9 +103,9 @@ test('mixed repeated and distinct problems count every individual Accepted submi
   ];
   const res = engine.analyzeSubmissions(example, { timeZoneMode: 'UTC', todayKey: '2026-12-23' });
   assert.equal(res.today.acceptedCount, 4);
-  assert.equal(res.today.tier.id, 'diamond');
+  assert.equal(res.today.tier.id, 'gold');
 
-  // Three different problems accepted once each => 3 (Diamond)
+  // Three different problems accepted once each => 3 (Gold)
   const threeDiff = engine.analyzeSubmissions(
     [
       { id: 11, titleSlug: 'p1', timestamp: ts, statusDisplay: 'Accepted' },
@@ -120,7 +115,7 @@ test('mixed repeated and distinct problems count every individual Accepted submi
     { timeZoneMode: 'UTC', todayKey: '2026-12-23' }
   );
   assert.equal(threeDiff.today.acceptedCount, 3);
-  assert.equal(threeDiff.today.tier.id, 'diamond');
+  assert.equal(threeDiff.today.tier.id, 'gold');
 });
 
 test('excludes non-Accepted and Pending submissions strictly', () => {
@@ -145,7 +140,7 @@ test('excludes non-Accepted and Pending submissions strictly', () => {
 
   // Only ids 1 and 10 count (even though both are slug 'p1').
   assert.equal(analysis.today.acceptedCount, 2);
-  assert.equal(analysis.today.tier.id, 'gold');
+  assert.equal(analysis.today.tier.id, 'silver');
   assert.equal(analysis.totals.totalAcceptedSubmissions, 2);
 });
 
@@ -197,11 +192,11 @@ test('same problem accepted on different days counts on each respective day', ()
   });
 
   assert.equal(analysis.daily['2026-12-20'].acceptedCount, 1);
-  assert.equal(analysis.daily['2026-12-20'].tierId, 'gold');
+  assert.equal(analysis.daily['2026-12-20'].tierId, 'silver');
   assert.equal(analysis.daily['2026-12-21'].acceptedCount, 2);
-  assert.equal(analysis.daily['2026-12-21'].tierId, 'gold');
+  assert.equal(analysis.daily['2026-12-21'].tierId, 'silver');
   assert.equal(analysis.totals.totalAcceptedSubmissions, 3);
-  assert.equal(analysis.totals.goldDays, 2);
+  assert.equal(analysis.totals.silverDays, 2);
   assert.equal(analysis.totals.currentStreak, 2);
 });
 
@@ -223,14 +218,14 @@ test('handles missing/malformed data and timezone boundaries safely', () => {
     { id: 3, titleSlug: 'p1', timestamp: ts + 120, statusDisplay: 'Accepted' },
   ];
   const utc = engine.analyzeSubmissions(boundary, { timeZoneMode: 'UTC', todayKey: '2026-12-23' });
-  assert.equal(utc.daily['2026-12-22'].tierId, 'diamond');
+  assert.equal(utc.daily['2026-12-22'].tierId, 'gold');
   assert.equal(utc.today.acceptedCount, 0);
 
   const ist = engine.analyzeSubmissions(boundary, {
     timeZoneMode: 'Asia/Kolkata',
     todayKey: '2026-12-23',
   });
-  assert.equal(ist.daily['2026-12-23'].tierId, 'diamond');
+  assert.equal(ist.daily['2026-12-23'].tierId, 'gold');
   assert.equal(ist.today.acceptedCount, 3);
 });
 
@@ -247,11 +242,11 @@ test('computes all five historical tier totals including repeated-slug days', ()
   };
 
   const subs = [
-    ...makeDay(1, 2),   // gold (2)
-    ...makeDay(2, 5),   // diamond (5)
-    ...makeDay(3, 6),   // ruby (6)
-    ...makeDay(4, 10),  // kryptonite (10)
-    ...makeDay(5, 20),  // obsidian (20)
+    ...makeDay(1, 2),   // silver (2)
+    ...makeDay(2, 5),   // gold (5)
+    ...makeDay(3, 6),   // diamond (6)
+    ...makeDay(4, 10),  // ruby (10)
+    ...makeDay(5, 20),  // kryptonite (20)
   ];
 
   const res = engine.analyzeSubmissions(subs, {
@@ -259,15 +254,15 @@ test('computes all five historical tier totals including repeated-slug days', ()
     todayKey: '2026-11-06',
   });
 
+  assert.equal(res.totals.silverDays, 1);
   assert.equal(res.totals.goldDays, 1);
   assert.equal(res.totals.diamondDays, 1);
   assert.equal(res.totals.rubyDays, 1);
   assert.equal(res.totals.kryptoniteDays, 1);
-  assert.equal(res.totals.obsidianDays, 1);
   assert.equal(res.totals.totalGemDays, 5);
   assert.equal(res.totals.totalAcceptedSubmissions, 43);
   assert.equal(res.totals.currentStreak, 5);
   assert.equal(res.highestDay.dateKey, '2026-11-05');
   assert.equal(res.highestDay.acceptedCount, 20);
-  assert.equal(res.highestDay.tierId, 'obsidian');
+  assert.equal(res.highestDay.tierId, 'kryptonite');
 });

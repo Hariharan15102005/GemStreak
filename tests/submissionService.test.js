@@ -171,13 +171,13 @@ test('full pagination counts repeated Accepted slugs and deduplicates identical 
   assert.equal(res.userData.syncMeta.recordsRetrieved, 5);
   assert.equal(res.userData.submissions.length, 3); // IDs 1, 3, 4 (WA ID 2 & duplicate ID 1 excluded)
 
-  // Recalculated achievement must be Diamond (3 Accepted submissions on same day).
+  // Recalculated achievement must be Gold (3 Accepted submissions on same day).
   const analysis = achievementEngine.analyzeSubmissions(res.userData.submissions, {
     timeZoneMode: 'UTC',
     todayKey: '2026-12-23',
   });
   assert.equal(analysis.today.acceptedCount, 3);
-  assert.equal(analysis.today.tier.id, 'diamond');
+  assert.equal(analysis.today.tier.id, 'gold');
 });
 
 test('interrupted sync (HTTP 429) checkpoints page 1 and resumes cleanly from offset 2', async () => {

@@ -73,11 +73,11 @@
     currentStreak: document.getElementById('currentStreak'),
     longestStreak: document.getElementById('longestStreak'),
     coverageTag: document.getElementById('coverageTag'),
+    silverDays: document.getElementById('silverDays'),
     goldDays: document.getElementById('goldDays'),
     diamondDays: document.getElementById('diamondDays'),
     rubyDays: document.getElementById('rubyDays'),
     kryptoniteDays: document.getElementById('kryptoniteDays'),
-    obsidianDays: document.getElementById('obsidianDays'),
     totalAcceptedSubmissions: document.getElementById('totalAcceptedSubmissions'),
     totalGemDays: document.getElementById('totalGemDays'),
     totalActiveDays: document.getElementById('totalActiveDays'),
@@ -142,19 +142,19 @@
 
   function renderGemSvg(tierId) {
     const tier = TIER_BY_ID[tierId] || TIER_BY_ID.none;
-    if (tierId === 'obsidian') {
+    if (tierId === 'kryptonite') {
       return `<svg viewBox="0 0 24 24" width="18" height="18"><polygon points="8,2 16,2 21.5,7.5 21.5,16.5 16,22 8,22 2.5,16.5 2.5,7.5" fill="${tier.primary}" stroke="${tier.accent}" stroke-width="1.6"/><polygon points="9.5,5.5 14.5,5.5 18.5,9.5 18.5,14.5 14.5,18.5 9.5,18.5 5.5,14.5 5.5,9.5" fill="${tier.accent}" fill-opacity="0.32"/></svg>`;
     }
-    if (tierId === 'kryptonite') {
+    if (tierId === 'ruby') {
       return `<svg viewBox="0 0 24 24" width="18" height="18"><polygon points="12,1.5 20.5,6.5 20.5,17.5 12,22.5 3.5,17.5 3.5,6.5" fill="${tier.primary}" stroke="${tier.accent}" stroke-width="1.6"/><polygon points="12,5 17,8 17,16 12,19 7,16 7,8" fill="${tier.accent}" fill-opacity="0.32"/></svg>`;
     }
-    if (tierId === 'ruby') {
+    if (tierId === 'diamond') {
       return `<svg viewBox="0 0 24 24" width="18" height="18"><polygon points="7,3 17,3 21.5,9.5 12,21.5 2.5,9.5" fill="${tier.primary}" stroke="${tier.accent}" stroke-width="1.6"/></svg>`;
     }
-    if (tierId === 'diamond') {
+    if (tierId === 'gold') {
       return `<svg viewBox="0 0 24 24" width="18" height="18"><polygon points="12,2 20,9.5 12,22 4,9.5" fill="${tier.primary}" stroke="${tier.accent}" stroke-width="1.6"/></svg>`;
     }
-    if (tierId === 'gold') {
+    if (tierId === 'silver') {
       return `<svg viewBox="0 0 24 24" width="18" height="18"><polygon points="12,2.5 19.5,12 12,21.5 4.5,12" fill="${tier.primary}" stroke="${tier.accent}" stroke-width="1.6"/></svg>`;
     }
     return `<svg viewBox="0 0 24 24" width="18" height="18"><polygon points="12,2.5 19.5,12 12,21.5 4.5,12" fill="none" stroke="#4B5565" stroke-width="1.5" stroke-dasharray="2.5 2"/></svg>`;
@@ -640,16 +640,16 @@
       : 'MAX TIER';
 
     const barColor =
-      tierId === 'obsidian' ? '#A855F7' : today.progress.next ? today.progress.next.accent : '#D4AF37';
+      tierId === 'kryptonite' ? '#C8A2FF' : today.progress.next ? today.progress.next.primary : '#C0C0C0';
     els.progressFill.style.width = `${today.progress.progressPct}%`;
     els.progressFill.style.background = barColor;
     els.progressMessage.textContent = today.progress.message;
 
+    els.silverDays.textContent = String(totals.silverDays);
     els.goldDays.textContent = String(totals.goldDays);
     els.diamondDays.textContent = String(totals.diamondDays);
     els.rubyDays.textContent = String(totals.rubyDays);
     els.kryptoniteDays.textContent = String(totals.kryptoniteDays);
-    els.obsidianDays.textContent = String(totals.obsidianDays);
 
     els.currentStreak.textContent = String(totals.currentStreak);
     els.longestStreak.textContent = String(totals.longestStreak);

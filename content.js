@@ -101,7 +101,7 @@
    * Render a crisp inline SVG gemstone icon for achievement toasts.
    */
   function getGemSvg(tierId, accentColor, primaryColor) {
-    if (tierId === 'obsidian') {
+    if (tierId === 'kryptonite') {
       return `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
         <polygon points="8,2 16,2 21.5,7.5 21.5,16.5 16,22 8,22 2.5,16.5 2.5,7.5" fill="${primaryColor}" stroke="${accentColor}" stroke-width="1.6"/>
         <polygon points="9.5,5.5 14.5,5.5 18.5,9.5 18.5,14.5 14.5,18.5 9.5,18.5 5.5,14.5 5.5,9.5" fill="${accentColor}" fill-opacity="0.3"/>
@@ -109,7 +109,7 @@
         <polyline points="8,22 12,12 16,22" fill="none" stroke="${accentColor}" stroke-opacity="0.55" stroke-width="0.95"/>
       </svg>`;
     }
-    if (tierId === 'kryptonite') {
+    if (tierId === 'ruby') {
       return `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
         <polygon points="12,1.5 20.5,6.5 20.5,17.5 12,22.5 3.5,17.5 3.5,6.5" fill="${primaryColor}" stroke="${accentColor}" stroke-width="1.6"/>
         <polygon points="12,5 17,8 17,16 12,19 7,16 7,8" fill="${accentColor}" fill-opacity="0.32"/>
@@ -117,7 +117,7 @@
         <polyline points="3.5,6.5 20.5,17.5" stroke="${accentColor}" stroke-opacity="0.45" stroke-width="1"/>
       </svg>`;
     }
-    if (tierId === 'ruby') {
+    if (tierId === 'diamond') {
       return `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
         <polygon points="7,3 17,3 21.5,9.5 12,21.5 2.5,9.5" fill="${primaryColor}" stroke="${accentColor}" stroke-width="1.6"/>
         <polyline points="2.5,9.5 21.5,9.5" stroke="${accentColor}" stroke-width="1.1"/>
@@ -125,14 +125,14 @@
         <polyline points="7,9.5 12,21.5 17,9.5" fill="none" stroke="${accentColor}" stroke-opacity="0.5" stroke-width="1"/>
       </svg>`;
     }
-    if (tierId === 'diamond') {
+    if (tierId === 'gold') {
       return `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
         <polygon points="12,2 20,9.5 12,22 4,9.5" fill="${primaryColor}" stroke="${accentColor}" stroke-width="1.6"/>
         <polyline points="4,9.5 20,9.5" stroke="${accentColor}" stroke-width="1.1"/>
         <polyline points="12,2 8.5,9.5 12,22 15.5,9.5 12,2" fill="none" stroke="${accentColor}" stroke-opacity="0.7" stroke-width="1"/>
       </svg>`;
     }
-    // Gold
+    // Silver
     return `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <polygon points="12,2.5 19.5,12 12,21.5 4.5,12" fill="${primaryColor}" stroke="${accentColor}" stroke-width="1.6"/>
       <polygon points="12,6.5 15.8,12 12,17.5 8.2,12" fill="${accentColor}" fill-opacity="0.3"/>
@@ -141,7 +141,7 @@
 
   /**
    * Show a subtle, non-intrusive achievement toast notification.
-   * Respects prefers-reduced-motion via CSS and gives Obsidian the most distinctive reveal.
+   * Respects prefers-reduced-motion via CSS and gives Kryptonite the most distinctive reveal.
    */
   function showAchievementToast(unlock) {
     if (!unlock || !unlock.tierId) return;
@@ -171,7 +171,7 @@
     const count = unlock.acceptedCount || 0;
     const noun = count === 1 ? 'Accepted submission' : 'Accepted submissions';
     const subtitle =
-      tier.id === 'obsidian'
+      tier.id === 'kryptonite'
         ? `${count} ${noun} · Ultimate tier unlocked`
         : `${count} ${noun} · ${dateLabel}`;
 
@@ -198,7 +198,7 @@
       toast.classList.add('is-visible');
     });
 
-    const durationMs = tier.id === 'obsidian' ? 7600 : tier.id === 'kryptonite' ? 5600 : 4800;
+    const durationMs = tier.id === 'kryptonite' ? 7600 : tier.id === 'ruby' ? 5600 : 4800;
     toastDismissTimer = setTimeout(dismiss, durationMs);
   }
 

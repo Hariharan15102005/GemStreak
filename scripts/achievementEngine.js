@@ -32,7 +32,7 @@
 
   /**
    * Determine the exact gemstone tier for a daily total Accepted submission count.
-   * Returns a tier descriptor from constants (none, gold, diamond, ruby, kryptonite, obsidian).
+   * Returns a tier descriptor from constants (none, silver, gold, diamond, ruby, kryptonite).
    */
   function getTierForCount(acceptedCount) {
     const count = Number.isFinite(acceptedCount) ? Math.floor(acceptedCount) : 0;
@@ -55,7 +55,7 @@
     const count = Math.max(0, Number.isFinite(acceptedCount) ? Math.floor(acceptedCount) : 0);
     const current = getTierForCount(count);
 
-    if (current.id === 'obsidian') {
+    if (current.id === 'kryptonite') {
       return {
         current,
         next: null,
@@ -65,7 +65,7 @@
       };
     }
 
-    const orderedAsc = constants.TIERS_ASCENDING; // gold, diamond, ruby, kryptonite, obsidian
+    const orderedAsc = constants.TIERS_ASCENDING; // silver, gold, diamond, ruby, kryptonite
     const next =
       current.id === 'none'
         ? orderedAsc[0]
@@ -195,7 +195,7 @@
    *   today: { dateKey, acceptedCount, acceptedSubmissions, tier, progress, problems },
    *   daily: { [dateKey]: { dateKey, acceptedCount, acceptedSubmissions, tierId, slugs } },
    *   totals: {
-   *     goldDays, diamondDays, rubyDays, kryptoniteDays, obsidianDays,
+   *     silverDays, goldDays, diamondDays, rubyDays, kryptoniteDays,
    *     totalGemDays, totalAcceptedSubmissions, activeDays,
    *     currentStreak, longestStreak
    *   },
@@ -245,11 +245,11 @@
 
     const daily = {};
     const tierCounts = {
+      silver: 0,
       gold: 0,
       diamond: 0,
       ruby: 0,
       kryptonite: 0,
-      obsidian: 0,
     };
     let highestDay = null;
 
@@ -304,17 +304,17 @@
       },
       daily,
       totals: {
+        silverDays: tierCounts.silver,
         goldDays: tierCounts.gold,
         diamondDays: tierCounts.diamond,
         rubyDays: tierCounts.ruby,
         kryptoniteDays: tierCounts.kryptonite,
-        obsidianDays: tierCounts.obsidian,
         totalGemDays:
+          tierCounts.silver +
           tierCounts.gold +
           tierCounts.diamond +
           tierCounts.ruby +
-          tierCounts.kryptonite +
-          tierCounts.obsidian,
+          tierCounts.kryptonite,
         totalAcceptedSubmissions,
         activeDays: sortedDateKeys.length,
         currentStreak: streaks.currentStreak,

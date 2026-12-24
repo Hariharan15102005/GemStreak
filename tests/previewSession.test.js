@@ -229,13 +229,13 @@ test('previewSession and popup contain zero hardcoded creature IDs and enforce c
   assert.ok(popupSrc.includes("window.addEventListener('unload', teardownPopupPreview)"));
   assert.ok(popupSrc.includes('removeEventListener'));
 
-  // Exact 5 gemstone tiers & 10 HEX colors remain untouched.
+  // Exact 5 gemstone tiers & HEX colors remain untouched.
   const expectedColors = {
-    gold: ['#806000', '#D4AF37'],
-    diamond: ['#075477', '#168AAD'],
-    ruby: ['#780D2D', '#B51645'],
-    kryptonite: ['#14532D', '#22A447'],
-    obsidian: ['#51216F', '#A855F7'],
+    silver: ['#C0C0C0', '#E5E5E5'],
+    gold: ['#FFD700', '#FFE666'],
+    diamond: ['#B9F2FF', '#E0F9FF'],
+    ruby: ['#E0115F', '#FF4D8D'],
+    kryptonite: ['#C8A2FF', '#E2CCFF'],
   };
   for (const [id, [primary, accent]] of Object.entries(expectedColors)) {
     assert.equal(constants.TIER_BY_ID[id].primary, primary);

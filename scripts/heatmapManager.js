@@ -456,7 +456,7 @@
         return;
       }
 
-      const strokeWidth = tier.id === 'obsidian' ? '1.2' : tier.id === 'kryptonite' ? '1.0' : '0.8';
+      const strokeWidth = tier.id === 'kryptonite' ? '1.2' : tier.id === 'ruby' ? '1.0' : '0.8';
       rect.setAttribute('fill', tier.primary);
       rect.setAttribute('stroke', tier.accent);
       rect.setAttribute('stroke-width', strokeWidth);

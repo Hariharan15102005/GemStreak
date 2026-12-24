@@ -10,41 +10,41 @@ svg rect[data-gemstreak-tier]:hover {
   filter: drop-shadow(0 0 4px var(--gemstreak-glow, rgba(255, 255, 255, 0.25)));
 }
 
+svg rect[data-gemstreak-tier="silver"] {
+  fill: #C0C0C0 !important;
+  stroke: #E5E5E5 !important;
+}
+
 svg rect[data-gemstreak-tier="gold"] {
-  fill: #806000 !important;
-  stroke: #D4AF37 !important;
+  fill: #FFD700 !important;
+  stroke: #FFE666 !important;
 }
 
 svg rect[data-gemstreak-tier="diamond"] {
-  fill: #075477 !important;
-  stroke: #168AAD !important;
+  fill: #B9F2FF !important;
+  stroke: #E0F9FF !important;
 }
 
 svg rect[data-gemstreak-tier="ruby"] {
-  fill: #780D2D !important;
-  stroke: #B51645 !important;
+  fill: #E0115F !important;
+  stroke: #FF4D8D !important;
+  filter: drop-shadow(0 0 2px rgba(224, 17, 95, 0.38));
+}
+
+svg rect[data-gemstreak-tier="ruby"]:hover {
+  stroke-width: 1.55px !important;
+  filter: drop-shadow(0 0 5px rgba(224, 17, 95, 0.65));
 }
 
 svg rect[data-gemstreak-tier="kryptonite"] {
-  fill: #14532D !important;
-  stroke: #22A447 !important;
-  filter: drop-shadow(0 0 2px rgba(34, 164, 71, 0.35));
+  fill: #C8A2FF !important;
+  stroke: #E2CCFF !important;
+  filter: drop-shadow(0 0 3px rgba(200, 162, 255, 0.5));
 }
 
 svg rect[data-gemstreak-tier="kryptonite"]:hover {
-  stroke-width: 1.55px !important;
-  filter: drop-shadow(0 0 5px rgba(34, 164, 71, 0.65));
-}
-
-svg rect[data-gemstreak-tier="obsidian"] {
-  fill: #51216F !important;
-  stroke: #A855F7 !important;
-  filter: drop-shadow(0 0 3px rgba(168, 85, 247, 0.48));
-}
-
-svg rect[data-gemstreak-tier="obsidian"]:hover {
   stroke-width: 1.7px !important;
-  filter: drop-shadow(0 0 7px rgba(168, 85, 247, 0.8));
+  filter: drop-shadow(0 0 7px rgba(200, 162, 255, 0.85));
 }
 
 /* Compact GemStreak Legend below the heatmap */
@@ -194,24 +194,24 @@ svg rect[data-gemstreak-tier="obsidian"]:hover {
   transform: translateY(0) scale(1);
 }
 
-.gemstreak-toast--kryptonite {
-  background: linear-gradient(135deg, rgba(13, 24, 18, 0.98) 0%, rgba(20, 83, 45, 0.3) 100%);
+.gemstreak-toast--ruby {
+  background: linear-gradient(135deg, rgba(28, 10, 18, 0.98) 0%, rgba(224, 17, 95, 0.28) 100%);
   box-shadow:
     0 15px 38px rgba(0, 0, 0, 0.6),
-    0 0 24px rgba(34, 164, 71, 0.3),
-    inset 0 0 0 1px rgba(34, 164, 71, 0.22);
+    0 0 24px rgba(224, 17, 95, 0.34),
+    inset 0 0 0 1px rgba(224, 17, 95, 0.24);
 }
 
-.gemstreak-toast--obsidian {
-  background: linear-gradient(135deg, rgba(19, 10, 28, 0.98) 0%, rgba(81, 33, 111, 0.44) 100%);
-  border-color: #A855F7;
+.gemstreak-toast--kryptonite {
+  background: linear-gradient(135deg, rgba(20, 14, 30, 0.98) 0%, rgba(200, 162, 255, 0.28) 100%);
+  border-color: #C8A2FF;
   box-shadow:
     0 18px 44px rgba(0, 0, 0, 0.68),
-    0 0 32px rgba(168, 85, 247, 0.42),
-    inset 0 0 0 1px rgba(168, 85, 247, 0.32);
+    0 0 32px rgba(200, 162, 255, 0.44),
+    inset 0 0 0 1px rgba(200, 162, 255, 0.34);
 }
 
-.gemstreak-toast--obsidian::after {
+.gemstreak-toast--kryptonite::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -219,15 +219,15 @@ svg rect[data-gemstreak-tier="obsidian"]:hover {
   background: linear-gradient(
     112deg,
     transparent 18%,
-    rgba(168, 85, 247, 0.26) 46%,
-    rgba(216, 180, 254, 0.14) 54%,
+    rgba(200, 162, 255, 0.28) 46%,
+    rgba(237, 233, 254, 0.16) 54%,
     transparent 82%
   );
   transform: translateX(-130%);
-  animation: gemstreak-obsidian-shimmer 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s 2 forwards;
+  animation: gemstreak-kryptonite-shimmer 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s 2 forwards;
 }
 
-@keyframes gemstreak-obsidian-shimmer {
+@keyframes gemstreak-kryptonite-shimmer {
   to {
     transform: translateX(130%);
   }
@@ -295,7 +295,7 @@ svg rect[data-gemstreak-tier="obsidian"]:hover {
     transition: none !important;
   }
 
-  .gemstreak-toast--obsidian::after {
+  .gemstreak-toast--kryptonite::after {
     animation: none !important;
     display: none;
   }

@@ -97,35 +97,35 @@ test('applyTierToCell and restoreCell preserve and revert original SVG styles cl
     fill: '#2cbb5d',
   });
 
-  const ruby = engine.getTierForCount(7);
-  heatmapManager.applyTierToCell(rect, ruby, '2026-12-23', 7);
-  assert.equal(rect.getAttribute('fill'), '#780D2D');
-  assert.equal(rect.getAttribute('stroke'), '#B51645');
+  const diamond = engine.getTierForCount(7);
+  heatmapManager.applyTierToCell(rect, diamond, '2026-12-23', 7);
+  assert.equal(rect.getAttribute('fill'), '#B9F2FF');
+  assert.equal(rect.getAttribute('stroke'), '#E0F9FF');
   assert.equal(rect.getAttribute('rx'), '2');
-  assert.equal(rect.getAttribute('data-gemstreak-tier'), 'ruby');
+  assert.equal(rect.getAttribute('data-gemstreak-tier'), 'diamond');
 
-  // Upgrade to Obsidian (20+) and verify exact royal purple HEX values
-  const obsidian = engine.getTierForCount(22);
-  heatmapManager.applyTierToCell(rect, obsidian, '2026-12-23', 22);
-  assert.equal(rect.getAttribute('fill'), '#51216F');
-  assert.equal(rect.getAttribute('stroke'), '#A855F7');
-  assert.equal(rect.getAttribute('data-gemstreak-tier'), 'obsidian');
+  // Upgrade to Kryptonite (20+) and verify exact Electric Lilac HEX value
+  const kryptonite = engine.getTierForCount(22);
+  heatmapManager.applyTierToCell(rect, kryptonite, '2026-12-23', 22);
+  assert.equal(rect.getAttribute('fill'), '#C8A2FF');
+  assert.equal(rect.getAttribute('stroke'), '#E2CCFF');
+  assert.equal(rect.getAttribute('data-gemstreak-tier'), 'kryptonite');
 
-  // Verify Gold (1-2), Diamond (3-5), Kryptonite (10-19)
-  const gold = engine.getTierForCount(1);
-  heatmapManager.applyTierToCell(rect, gold, '2026-12-23', 1);
-  assert.equal(rect.getAttribute('fill'), '#806000');
-  assert.equal(rect.getAttribute('stroke'), '#D4AF37');
+  // Verify Silver (1-2), Gold (3-5), Ruby (10-19)
+  const silver = engine.getTierForCount(1);
+  heatmapManager.applyTierToCell(rect, silver, '2026-12-23', 1);
+  assert.equal(rect.getAttribute('fill'), '#C0C0C0');
+  assert.equal(rect.getAttribute('stroke'), '#E5E5E5');
 
-  const diamond = engine.getTierForCount(4);
-  heatmapManager.applyTierToCell(rect, diamond, '2026-12-23', 4);
-  assert.equal(rect.getAttribute('fill'), '#075477');
-  assert.equal(rect.getAttribute('stroke'), '#168AAD');
+  const gold = engine.getTierForCount(4);
+  heatmapManager.applyTierToCell(rect, gold, '2026-12-23', 4);
+  assert.equal(rect.getAttribute('fill'), '#FFD700');
+  assert.equal(rect.getAttribute('stroke'), '#FFE666');
 
-  const kryptonite = engine.getTierForCount(15);
-  heatmapManager.applyTierToCell(rect, kryptonite, '2026-12-23', 15);
-  assert.equal(rect.getAttribute('fill'), '#14532D');
-  assert.equal(rect.getAttribute('stroke'), '#22A447');
+  const ruby = engine.getTierForCount(15);
+  heatmapManager.applyTierToCell(rect, ruby, '2026-12-23', 15);
+  assert.equal(rect.getAttribute('fill'), '#E0115F');
+  assert.equal(rect.getAttribute('stroke'), '#FF4D8D');
 
   // Restore reverts back to exact original LeetCode attributes
   heatmapManager.restoreCell(rect);

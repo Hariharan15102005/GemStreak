@@ -8,13 +8,13 @@
 
 Exactly five achievement tiers are used. Days with **0 Accepted submissions** retain their original LeetCode heatmap appearance.
 
-| Level | Tier | Accepted Submissions / Day | Primary Color (Cell) | Accent Color (Border / Hover / UI) |
-|---|---|---|---|---|
-| 1 | **Gold** | 1–2 | `#806000` | `#D4AF37` |
-| 2 | **Diamond** | 3–5 | `#075477` | `#168AAD` |
-| 3 | **Ruby** | 6–9 | `#780D2D` | `#B51645` |
-| 4 | **Kryptonite** | 10–19 | `#14532D` | `#22A447` |
-| 5 | **Obsidian** | 20+ | `#51216F` | `#A855F7` |
+| Level | Tier | Accepted Submissions / Day | Colour | Hex Code (Cell) | Border / Accent |
+|---|---|---|---|---|---|
+| 1 | **Silver** | 1–2 | Metallic Silver | `#C0C0C0` | `#E5E5E5` |
+| 2 | **Gold** | 3–5 | Royal Gold | `#FFD700` | `#FFE666` |
+| 3 | **Diamond** | 6–9 | Ice Blue | `#B9F2FF` | `#E0F9FF` |
+| 4 | **Ruby** | 10–19 | Deep Ruby Red | `#E0115F` | `#FF4D8D` |
+| 5 | **Kryptonite** | 20+ | Electric Lilac | `#C8A2FF` | `#E2CCFF` |
 
 ---
 
@@ -121,11 +121,11 @@ Run the full unit test suite with Node.js (v18+ built-in test runner, zero exter
 node --test tests/*.test.js
 ```
 
-**Verified test coverage (25/25 passing):**
-- Exact 10 HEX color values (primary & accent) and strict 5-tier ascending order (`Gold → Diamond → Ruby → Kryptonite → Obsidian`) with zero gaps or overlaps.
+**Verified test coverage (53/53 passing):**
+- Exact hex color values and strict 5-tier ascending order (`Silver → Gold → Diamond → Ruby → Kryptonite`) with zero gaps or overlaps.
 - Threshold boundaries for `0`, `1`, `2`, `3`, `4`, `5`, `6`, `9`, `10`, `19`, `20`, and `50` Accepted submissions.
-- Next-tier progress messages using Accepted submission wording (`0 → "1 more Accepted submission to unlock GOLD."`).
-- Repeated Accepted submissions count separately: same problem ×1 = `1` (Gold), ×3 = `3` (Diamond), `A+A+B+C` = `4` (Diamond), 3 distinct problems ×1 = `3` (Diamond).
+- Next-tier progress messages using Accepted submission wording (`0 → "1 more Accepted submission to unlock SILVER."`).
+- Repeated Accepted submissions count separately: same problem ×1 = `1` (Silver), ×3 = `3` (Gold), `A+A+B+C` = `4` (Gold), 3 distinct problems ×1 = `3` (Gold).
 - Duplicate records with the same submission ID count only once (both in `mergeSubmissions` and `analyzeSubmissions`).
 - Cross-day Accepted submissions count on each respective day.
 - Missing/null/malformed data handling and verdict filtering (excludes `Wrong Answer`, `TLE`, `RE`, `CE`, `MLE`, `Failed`, and `Pending`).
