@@ -7,13 +7,13 @@ const path = require('node:path');
 const creatures = require('../scripts/creatures.js');
 const spiderEngine = require('../scripts/spiderEngine.js');
 
-test('level 3 creature is configured as living web-weaving spider at 500 solved', () => {
-  const lv3 = creatures.CREATURES.find((c) => c.level === 3);
-  assert.ok(lv3);
-  assert.equal(lv3.id, 'spider');
-  assert.equal(lv3.requiredSolved, 500);
-  assert.equal(lv3.specialEngine, 'web_weaver');
-  assert.equal(lv3.anatomy3d.legs, 8);
+test('level 2 creature is configured as living web-weaving spider at 250 solved', () => {
+  const lv2 = creatures.CREATURES.find((c) => c.level === 2);
+  assert.ok(lv2);
+  assert.equal(lv2.id, 'spider');
+  assert.equal(lv2.requiredSolved, 250);
+  assert.equal(lv2.specialEngine, 'web_weaver');
+  assert.equal(lv2.anatomy3d.legs, 8);
 });
 
 test('safe web zones stay inside margin corners and procedural web builds organically', () => {
