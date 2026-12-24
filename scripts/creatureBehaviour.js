@@ -520,26 +520,39 @@
     }
 
     function performClickMovement(action) {
-      if (!useViewportRoaming || !stageEl || config.reducedMotion || !config.roaming) return;
+      if (!useViewportRoaming || !stageEl || config.reducedMotion) return;
       const moveType = action.movementType;
-      if (moveType === 'relocate_circle' || moveType === 'relocate_upward' || moveType === 'swim_sweep') {
-        const nextZone = pickNextZone();
-        moveStageToZone(nextZone, Math.max(1500, Math.round(action.durationMs * 0.85)));
-      } else if (moveType === 'short_step') {
-        // Nudge a short grounded step within safe viewport bounds (never leaves margins).
-        const curLeft = parseFloat(stageEl.style.left);
+      if (moveType === 'short_step') {
+        // Take a clear, visible grounded step within safe viewport bounds (never leaves margins).
+        let curLeft = parseFloat(stageEl.style.left);
+        if (!Number.isFinite(curLeft) && typeof stageEl.getBoundingClientRect === 'function') {
+          curLeft = stageEl.getBoundingClientRect().left;
+        }
         if (Number.isFinite(curLeft) && typeof window !== 'undefined') {
           const stepDir = facing === 1 ? -1 : 1;
-          facing = stepDir;
-          const targetLeft = Math.min(
-            Math.max(16, window.innerWidth - 162),
-            Math.max(16, curLeft + stepDir * 28)
-          );
-          stageEl.style.setProperty('--gs-move-dur', '900ms');
-          stageEl.style.left = `${Math.round(targetLeft)}px`;
+          const nextLeft = curLeft + stepDir * 64;
+          const minLeft = 16;
+          const maxLeft = Math.max(minLeft, window.innerWidth - 162);
+          if (nextLeft < minLeft || nextLeft > maxLeft) {
+            // Near an edge: flip and step inward so every click visibly moves the creature.
+            facing = -stepDir;
+            const inwardLeft = Math.min(maxLeft, Math.max(minLeft, curLeft - stepDir * 64));
+            stageEl.style.setProperty('--gs-move-dur', '950ms');
+            stageEl.style.left = `${Math.round(inwardLeft)}px`;
+          } else {
+            facing = stepDir;
+            stageEl.style.setProperty('--gs-move-dur', '950ms');
+            stageEl.style.left = `${Math.round(nextLeft)}px`;
+          }
+        } else {
+          const nextZone = pickNextZone();
+          moveStageToZone(nextZone, 1400);
         }
+        return;
       }
-      // 'float_rise', 'anchored_multi_head', 'anchored_appendages' move anatomically in place via CSS.
+      // Flyers, swimmers, floaters, and multi-head/tentacled beasts all visibly relocate on click.
+      const nextZone = pickNextZone();
+      moveStageToZone(nextZone, Math.max(1300, Math.round(Number(action.durationMs || 2400) * 0.78)));
     }
 
     function finishClickAction() {

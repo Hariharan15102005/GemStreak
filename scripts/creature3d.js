@@ -550,21 +550,6 @@
       ctx.ellipse(cx, shadowY, shadowRx, Math.max(4, shadowRx * 0.2), 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Subtle atmospheric aura behind sculpted silhouette
-      const auraGlow =
-        (creature.behaviour.particleIntensity || 0.5) *
-        (0.26 + anatomy.tier * 0.08 + actionEnv.charge * 0.45 + (opts.isRare && isSpecial ? 0.3 : 0));
-      const ag = ctx.createRadialGradient(cx, cy - lift * 0.5, 4, cx, cy - lift * 0.5, 54 * baseScale);
-      ag.addColorStop(0, mixColor(anatomy.accent, anatomy.accentLight, 0.3));
-      ag.addColorStop(1, 'transparent');
-      ctx.save();
-      ctx.globalAlpha = Math.min(0.48, auraGlow * 0.48);
-      ctx.fillStyle = ag;
-      ctx.beginPath();
-      ctx.arc(cx, cy - lift * 0.5, 54 * baseScale, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
       const drawList = [];
       const dropY = sleepEnv.bodyDrop || 0;
       const proj = (pt) => project3D(rotate3D({ x: pt.x, y: pt.y - lift + dropY, z: pt.z }, yaw, pitch), cx, cy, 260, baseScale);
