@@ -162,10 +162,20 @@ test('spider swings physically underneath white silk line with continuous spinne
   assert.equal(mover.state.dragline, null);
   assert.equal(mover.state.handoffLine, null);
 
-  // White silk styling check (no fantasy glow or blue tint).
+  // White silk styling & visible host dimensions check (no width:0 collapse, no fantasy glow).
   const css = fs.readFileSync(path.join(__dirname, '..', 'spider.css'), 'utf8');
+  const ctrlSrc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'spider', 'spiderController.js'), 'utf8');
   assert.ok(css.includes('rgba(255, 255, 255'));
   assert.ok(!css.includes('drop-shadow'));
+  assert.ok(!ctrlSrc.includes('width:0;height:0'));
+  assert.ok(ctrlSrc.includes('width:100vw;height:100vh'));
+
+  // Starter scaffold makes visible white threads exist immediately on fresh load without finishing the 10-min build.
+  const s = controllerMod.createSession({ width: 1280, height: 720 });
+  s.seedStarterProgress(290000);
+  const st = s.getState();
+  assert.ok(st.threadsBuilt >= 10, `Expected visible starter white threads, got ${st.threadsBuilt}`);
+  assert.equal(st.complete, false);
 });
 
 test('spider movement travels naturally without teleporting and produces silk draglines', () => {

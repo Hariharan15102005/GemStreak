@@ -96,24 +96,29 @@
           let entry = strandNodes.get(th.id);
           if (!entry) {
             const isMain = th.type === 'frame' || th.type === 'anchor';
-            const sw = isMain ? 0.95 : th.type === 'radial' || th.type === 'reinforce' ? 0.78 : 0.6;
+            const sw = isMain ? 1.55 : th.type === 'radial' || th.type === 'reinforce' ? 1.18 : 0.95;
             const shadow = createEl('path', {
               class: 'gs-silk-shadow',
               fill: 'none',
-              'stroke-width': (sw + 0.55).toFixed(2),
+              stroke: '#000000',
+              'stroke-linecap': 'round',
+              'stroke-width': (sw + 1.0).toFixed(2),
             });
             const line = createEl('path', {
               class: `gs-silk-strand gs-silk--${th.type}`,
               fill: 'none',
+              stroke: '#FFFFFF',
+              'stroke-linecap': 'round',
               'stroke-width': sw.toFixed(2),
             });
             const node =
               isMain || th.type === 'spiral'
                 ? createEl('circle', {
                     class: 'gs-silk-node',
+                    fill: '#FFFFFF',
                     cx: th.x2.toFixed(1),
                     cy: th.y2.toFixed(1),
-                    r: isMain ? '1.35' : '0.65',
+                    r: isMain ? '2.1' : '0.95',
                   })
                 : null;
             svgRoot.appendChild(shadow);
@@ -124,14 +129,14 @@
           }
 
           const d = strandPathD(th, time, breeze);
-          const baseOp = (th.type === 'spiral' ? 0.42 : th.type === 'hub' ? 0.36 : 0.56) * alpha;
+          const baseOp = (th.type === 'spiral' ? 0.76 : th.type === 'hub' ? 0.68 : 0.92) * alpha;
           entry.shadow.setAttribute('d', d);
-          entry.shadow.setAttribute('transform', 'translate(0, 0.7)');
-          entry.shadow.setAttribute('opacity', (baseOp * 0.42).toFixed(2));
+          entry.shadow.setAttribute('transform', 'translate(0, 0.85)');
+          entry.shadow.setAttribute('opacity', (baseOp * 0.45).toFixed(2));
           entry.line.setAttribute('d', d);
           entry.line.setAttribute('opacity', baseOp.toFixed(2));
           if (entry.node) {
-            entry.node.setAttribute('opacity', (th.built ? baseOp * 0.78 : 0).toFixed(2));
+            entry.node.setAttribute('opacity', (th.built ? Math.min(1, baseOp) : 0).toFixed(2));
           }
         }
       }
@@ -139,6 +144,8 @@
       // Primary white silk safety / swing line (stays visibly connected to anchor & spinnerets!)
       draglineEl = ensureLine(draglineEl, 'gs-silk-dragline');
       if (draglineEl) {
+        draglineEl.setAttribute('stroke', '#FFFFFF');
+        draglineEl.setAttribute('stroke-width', '1.35');
         if (spiderDragline) {
           if (spiderDragline.sagWeight) {
             const w = spiderDragline.sagWeight;
@@ -150,7 +157,7 @@
             const d = `M ${spiderDragline.x1.toFixed(1)} ${spiderDragline.y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${spiderDragline.x2.toFixed(1)} ${spiderDragline.y2.toFixed(1)}`;
             draglineEl.setAttribute('d', d);
           }
-          draglineEl.setAttribute('opacity', '0.92');
+          draglineEl.setAttribute('opacity', '0.96');
         } else {
           draglineEl.setAttribute('opacity', '0');
         }
@@ -159,6 +166,9 @@
       // Secondary anchor hand-off silk line (attaches BEFORE previous swing line releases!)
       handoffEl = ensureLine(handoffEl, 'gs-silk-handoff');
       if (handoffEl) {
+        handoffEl.setAttribute('stroke', '#FFFFFF');
+        handoffEl.setAttribute('stroke-width', '1.15');
+        handoffEl.setAttribute('stroke-dasharray', '3 2');
         if (handoffLine) {
           const d = `M ${handoffLine.x1.toFixed(1)} ${handoffLine.y1.toFixed(1)} L ${handoffLine.x2.toFixed(1)} ${handoffLine.y2.toFixed(1)}`;
           handoffEl.setAttribute('d', d);

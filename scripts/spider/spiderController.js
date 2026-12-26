@@ -61,17 +61,17 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   const SHADOW_CSS = `
-    :host { all: initial; position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none !important; z-index: 2147481990; overflow: visible; }
-    .gs-spider-svg-layer { position: fixed; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none !important; }
+    :host { all: initial; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none !important; z-index: 2147481990; overflow: visible; }
+    .gs-spider-svg-layer { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; display: block; overflow: visible; pointer-events: none !important; }
     .gs-spider-svg-layer.is-preview { position: static; display: block; width: 100%; height: 100%; }
-    .gs-silk-shadow { stroke: rgba(0, 0, 0, 0.42); stroke-linecap: round; }
-    .gs-silk-strand { stroke: rgba(255, 255, 255, 0.84); stroke-linecap: round; }
-    .gs-silk--frame, .gs-silk--anchor { stroke: rgba(255, 255, 255, 0.92); }
-    .gs-silk--radial, .gs-silk--reinforce { stroke: rgba(255, 255, 255, 0.8); }
-    .gs-silk--spiral, .gs-silk--hub { stroke: rgba(255, 255, 255, 0.66); }
-    .gs-silk-node { fill: rgba(255, 255, 255, 0.86); }
-    .gs-silk-dragline, .gs-silk-handoff { stroke: rgba(255, 255, 255, 0.94); stroke-width: 0.88; stroke-linecap: round; }
-    .gs-silk-handoff { stroke-dasharray: 2 1.5; stroke: rgba(255, 255, 255, 0.78); }
+    .gs-silk-shadow { stroke: rgba(0, 0, 0, 0.58); stroke-linecap: round; }
+    .gs-silk-strand { stroke: rgba(255, 255, 255, 0.94); stroke-linecap: round; }
+    .gs-silk--frame, .gs-silk--anchor { stroke: rgba(255, 255, 255, 0.98); }
+    .gs-silk--radial, .gs-silk--reinforce { stroke: rgba(255, 255, 255, 0.9); }
+    .gs-silk--spiral, .gs-silk--hub { stroke: rgba(255, 255, 255, 0.8); }
+    .gs-silk-node { fill: rgba(255, 255, 255, 0.95); }
+    .gs-silk-dragline, .gs-silk-handoff { stroke: rgba(255, 255, 255, 0.98); stroke-width: 1.35; stroke-linecap: round; }
+    .gs-silk-handoff { stroke-dasharray: 3 2; stroke: rgba(255, 255, 255, 0.86); }
     .gs-spider-femur { stroke: #1A1F2A; stroke-width: 2.55; }
     .gs-spider-tibia { stroke: #0D1118; stroke-width: 1.55; }
     .gs-spider-joint { fill: #334155; }
@@ -413,8 +413,19 @@
       };
     }
 
+    function seedStarterProgress(targetMs = 280000) {
+      if (!nest) return;
+      const desired = Math.min(nest.durationMs, Math.max(0, Number(targetMs || 0)));
+      if (nest.elapsedMs < desired) {
+        mods.webMod.advanceNest(nest, desired - nest.elapsedMs);
+        aiState = mods.aiMod.STATES.BUILDING_NEST;
+        mover.setPosition(nest.cluster.cx, nest.cluster.cy, 0);
+      }
+    }
+
     return {
       hydrate,
+      seedStarterProgress,
       step,
       triggerThreat,
       holdForBattle,
@@ -454,7 +465,7 @@
     const host = document.createElement('div');
     if (isViewport) {
       host.id = HOST_ID;
-      host.style.cssText = 'position:fixed;inset:0;width:0;height:0;pointer-events:none;z-index:2147481990;';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147481990;overflow:visible;';
     } else {
       host.style.cssText = `width:${width}px;height:${height}px;pointer-events:none;display:block;position:relative;`;
     }
@@ -469,6 +480,11 @@
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', `gs-spider-svg-layer${isViewport ? '' : ' is-preview'}`);
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.setAttribute('width', String(width));
+    svg.setAttribute('height', String(height));
+    if (isViewport) {
+      svg.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;pointer-events:none;overflow:visible;';
+    }
     svg.setAttribute('aria-hidden', 'true');
     rootNode.appendChild(svg);
 
@@ -607,6 +623,8 @@
         const nw = window.innerWidth || width;
         const nh = window.innerHeight || height;
         svg.setAttribute('viewBox', `0 0 ${nw} ${nh}`);
+        svg.setAttribute('width', String(nw));
+        svg.setAttribute('height', String(nh));
         scanner.invalidate();
         session.handleViewportChange();
       }, 220);
@@ -625,11 +643,24 @@
       window.addEventListener('resize', handleViewportUpdate, { passive: true });
     }
 
+    // Immediately show the crisp white starter web scaffold (outer frame + main anchors +
+    // first radial spokes) on reload while the spider progressively weaves the spiral,
+    // remaining radials, reinforcements & hub over the rest of the 10-minute timeline.
+    const STARTER_MS = 290000;
+    if (isViewport && initialOptions.seedVisibleStarter !== false) {
+      session.seedStarterProgress(STARTER_MS);
+    }
+
     // Hydrate persisted 10-minute nest across page refreshes & SPA navigation!
     if (isViewport && mods.storageMod && typeof mods.storageMod.load === 'function') {
       mods.storageMod.load().then((saved) => {
-        if (alive && saved) {
+        if (!alive) return;
+        if (saved) {
           session.hydrate(saved);
+          // Upgrade any previously cached empty (0-60s) nest so the white web is always visible!
+          if ((saved.elapsedMs || 0) < STARTER_MS) {
+            session.seedStarterProgress(STARTER_MS);
+          }
         }
       });
     }
