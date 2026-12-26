@@ -64,13 +64,14 @@
     :host { all: initial; position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none !important; z-index: 2147481990; overflow: visible; }
     .gs-spider-svg-layer { position: fixed; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none !important; }
     .gs-spider-svg-layer.is-preview { position: static; display: block; width: 100%; height: 100%; }
-    .gs-silk-shadow { stroke: rgba(0, 0, 0, 0.55); stroke-linecap: round; }
-    .gs-silk-strand { stroke: rgba(226, 232, 240, 0.82); stroke-linecap: round; }
-    .gs-silk--frame, .gs-silk--anchor { stroke: rgba(241, 245, 249, 0.9); }
-    .gs-silk--radial, .gs-silk--reinforce { stroke: rgba(226, 232, 240, 0.78); }
-    .gs-silk--spiral, .gs-silk--hub { stroke: rgba(203, 213, 225, 0.68); }
-    .gs-silk-node { fill: rgba(241, 245, 249, 0.8); }
-    .gs-silk-dragline { stroke: rgba(241, 245, 249, 0.84); stroke-width: 0.75; }
+    .gs-silk-shadow { stroke: rgba(0, 0, 0, 0.42); stroke-linecap: round; }
+    .gs-silk-strand { stroke: rgba(255, 255, 255, 0.84); stroke-linecap: round; }
+    .gs-silk--frame, .gs-silk--anchor { stroke: rgba(255, 255, 255, 0.92); }
+    .gs-silk--radial, .gs-silk--reinforce { stroke: rgba(255, 255, 255, 0.8); }
+    .gs-silk--spiral, .gs-silk--hub { stroke: rgba(255, 255, 255, 0.66); }
+    .gs-silk-node { fill: rgba(255, 255, 255, 0.86); }
+    .gs-silk-dragline, .gs-silk-handoff { stroke: rgba(255, 255, 255, 0.94); stroke-width: 0.88; stroke-linecap: round; }
+    .gs-silk-handoff { stroke-dasharray: 2 1.5; stroke: rgba(255, 255, 255, 0.78); }
     .gs-spider-femur { stroke: #1A1F2A; stroke-width: 2.55; }
     .gs-spider-tibia { stroke: #0D1118; stroke-width: 1.55; }
     .gs-spider-joint { fill: #334155; }
@@ -637,7 +638,10 @@
       session.step(dtMs);
       const { nest, fadingNest, moverState, aiState, elapsedSec } = session.getRenderData();
       fadeRenderer.render(fadingNest, null, elapsedSec, { reducedEffects: opts.reducedEffects });
-      silkRenderer.render(nest, moverState.dragline, elapsedSec, { reducedEffects: opts.reducedEffects });
+      silkRenderer.render(nest, moverState.dragline, elapsedSec, {
+        reducedEffects: opts.reducedEffects,
+        handoffLine: moverState.handoffLine,
+      });
       if (spiderAnimator) {
         spiderAnimator.update(moverState, aiState, elapsedSec, isViewport ? 0.86 : 0.68);
       }

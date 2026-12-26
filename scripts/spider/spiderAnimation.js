@@ -151,18 +151,31 @@
       const walking = moverState.speed > 4;
       const threatened = aiState === 'THREATENED' || aiState === 'ESCAPING';
       const hanging = moverState.hanging;
+      const grooming = Boolean(moverState.grooming || aiState === 'RESTING');
 
       for (const ln of legNodes) {
         const { side, idx, rx, ry, tx, ty, l1, l2, bend } = ln.spec;
         const group = (idx + (side === 1 ? 1 : 0)) % 2;
-        const phase = time * (walking ? 17 : 1.75) + group * Math.PI + idx * 0.48;
+        const phase = time * (walking ? 17 : grooming ? 7.5 : 1.75) + group * Math.PI + idx * 0.48;
         const amp = walking ? 4.4 : threatened ? 2.2 : 0.7;
         const tuck = hanging ? 0.78 : 1.0;
         const alertLift = threatened && idx === 0 ? 1 : 0;
+        // Hold overhead silk strand naturally with rear/front legs while hanging/swinging
+        const gripSilk = hanging && (idx === 0 || idx === 3);
+        // Subtle leg-cleaning (grooming) motion on front pair while resting
+        const cleanFront = grooming && !walking && !hanging && idx === 0 ? Math.sin(time * 6.5) * 4 : 0;
 
         const target = {
-          x: tx * tuck + Math.sin(phase) * (walking ? 1.8 : 0.65) + alertLift * side * 2.5,
-          y: ty * tuck + Math.cos(phase) * amp + alertLift * 6.5,
+          x:
+            (gripSilk ? side * 5.2 : tx * tuck) +
+            Math.sin(phase) * (walking ? 1.8 : 0.65) +
+            alertLift * side * 2.5 -
+            cleanFront * side * 0.5,
+          y:
+            (gripSilk ? (idx === 3 ? -20 : 12) : ty * tuck) +
+            Math.cos(phase) * amp +
+            alertLift * 6.5 +
+            Math.abs(cleanFront) * 0.4,
         };
         const ik = solveLegIK({ x: rx, y: ry }, target, l1, l2, bend);
 

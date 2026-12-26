@@ -22,17 +22,24 @@
   'use strict';
 
   const DEFAULT_SELECTORS = [
+    '#navbar-container',
     'header',
     'nav',
+    '[role="navigation"]',
     'aside',
+    '[class*="sidebar"]',
+    '[data-track-load="description_content"]',
+    '[class*="description"]',
+    '[class*="flexlayout__tab"]',
+    '#editor',
+    '.monaco-editor',
+    '[data-mode-id]',
     'main section',
     'article',
-    '[role="navigation"]',
     '[role="region"]',
     '[class*="card"]',
     '[class*="panel"]',
-    '[class*="border"]',
-    'button',
+    '[class*="rounded-"]',
   ].join(',');
 
   function clamp(v, lo, hi) {
@@ -61,6 +68,9 @@
 
   function isElementUsable(el, rect, vw, vh, getStyle) {
     if (!rect || rect.width < 28 || rect.height < 20) return false;
+    const tag = String(el.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return false;
+    if (el.getAttribute && el.getAttribute('contenteditable') === 'true') return false;
     // Must overlap visible viewport
     if (rect.right <= 8 || rect.left >= vw - 8 || rect.bottom <= 8 || rect.top >= vh - 8) {
       return false;

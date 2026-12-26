@@ -43,6 +43,7 @@
     const doc = svgRoot && svgRoot.ownerDocument ? svgRoot.ownerDocument : typeof document !== 'undefined' ? document : null;
     const strandNodes = new Map(); // threadId -> { shadow, line, node }
     let draglineEl = null;
+    let handoffEl = null;
     let activeNestId = null;
 
     function createEl(tag, attrs = {}) {
@@ -64,22 +65,22 @@
       activeNestId = null;
     }
 
-    function ensureDragline() {
+    function ensureLine(existing, className) {
       if (!svgRoot || !doc) return null;
-      if (!draglineEl) {
-        draglineEl = createEl('path', {
-          class: 'gs-silk-dragline',
-          fill: 'none',
-          'stroke-linecap': 'round',
-        });
-        svgRoot.appendChild(draglineEl);
-      }
-      return draglineEl;
+      if (existing) return existing;
+      const el = createEl('path', {
+        class: className,
+        fill: 'none',
+        'stroke-linecap': 'round',
+      });
+      svgRoot.appendChild(el);
+      return el;
     }
 
     function render(nest, spiderDragline, time = 0, options = {}) {
       if (!svgRoot || !doc) return;
       const breeze = options.reducedEffects ? 0 : 1;
+      const handoffLine = options.handoffLine || null;
 
       if (!nest) {
         clearStrands();
@@ -135,25 +136,45 @@
         }
       }
 
-      // Live silk safety / dragline
-      const dl = ensureDragline();
-      if (dl) {
+      // Primary white silk safety / swing line (stays visibly connected to anchor & spinnerets!)
+      draglineEl = ensureLine(draglineEl, 'gs-silk-dragline');
+      if (draglineEl) {
         if (spiderDragline) {
-          const d = `M ${spiderDragline.x1.toFixed(1)} ${spiderDragline.y1.toFixed(1)} L ${spiderDragline.x2.toFixed(1)} ${spiderDragline.y2.toFixed(1)}`;
-          dl.setAttribute('d', d);
-          dl.setAttribute('opacity', '0.78');
+          if (spiderDragline.sagWeight) {
+            const w = spiderDragline.sagWeight;
+            const d = `M ${spiderDragline.x1.toFixed(1)} ${spiderDragline.y1.toFixed(1)} Q ${w.x.toFixed(1)} ${(w.y + 4).toFixed(1)} ${spiderDragline.x2.toFixed(1)} ${spiderDragline.y2.toFixed(1)}`;
+            draglineEl.setAttribute('d', d);
+          } else {
+            const mx = (spiderDragline.x1 + spiderDragline.x2) * 0.5 + Math.sin(time * 3.2) * 0.8 * breeze;
+            const my = (spiderDragline.y1 + spiderDragline.y2) * 0.5 + 1.2;
+            const d = `M ${spiderDragline.x1.toFixed(1)} ${spiderDragline.y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${spiderDragline.x2.toFixed(1)} ${spiderDragline.y2.toFixed(1)}`;
+            draglineEl.setAttribute('d', d);
+          }
+          draglineEl.setAttribute('opacity', '0.92');
         } else {
-          dl.setAttribute('opacity', '0');
+          draglineEl.setAttribute('opacity', '0');
+        }
+      }
+
+      // Secondary anchor hand-off silk line (attaches BEFORE previous swing line releases!)
+      handoffEl = ensureLine(handoffEl, 'gs-silk-handoff');
+      if (handoffEl) {
+        if (handoffLine) {
+          const d = `M ${handoffLine.x1.toFixed(1)} ${handoffLine.y1.toFixed(1)} L ${handoffLine.x2.toFixed(1)} ${handoffLine.y2.toFixed(1)}`;
+          handoffEl.setAttribute('d', d);
+          handoffEl.setAttribute('opacity', '0.84');
+        } else {
+          handoffEl.setAttribute('opacity', '0');
         }
       }
     }
 
     function destroy() {
       clearStrands();
-      if (draglineEl && draglineEl.parentNode) {
-        draglineEl.parentNode.removeChild(draglineEl);
-      }
+      if (draglineEl && draglineEl.parentNode) draglineEl.parentNode.removeChild(draglineEl);
+      if (handoffEl && handoffEl.parentNode) handoffEl.parentNode.removeChild(handoffEl);
       draglineEl = null;
+      handoffEl = null;
     }
 
     return Object.freeze({

@@ -130,6 +130,44 @@ test('10-minute (600s) nest construction uses real elapsed time and builds stran
   assert.equal(stepRes.builtCount, stepRes.totalThreads);
 });
 
+test('spider swings physically underneath white silk line with continuous spinneret attachment and anchor hand-off', () => {
+  const mover = moveMod.createMover({ x: 120, y: 180 });
+  mover.startRoute({ x: 520, y: 220 }, 'swing', 1.0);
+  assert.equal(mover.state.hanging, true);
+
+  let sawHandoffBeforeRelease = false;
+  let steps = 0;
+  let done = false;
+  while (!done && steps < 100) {
+    done = mover.stepRoute(0.05);
+    steps++;
+    if (!done) {
+      // Primary white silk strand MUST stay connected throughout the entire swing!
+      assert.ok(mover.state.dragline, `Missing silk dragline at step ${steps}`);
+      assert.ok(mover.state.y > mover.state.dragline.y1, 'Spider must hang underneath overhead anchor');
+      const sp = mover.getSpinneretPos();
+      // Spinnerets attach directly to end of silk strand!
+      assert.ok(Math.hypot(mover.state.dragline.x2 - sp.x, mover.state.dragline.y2 - sp.y) < 4);
+      if (mover.state.handoffLine) {
+        sawHandoffBeforeRelease = true;
+        assert.equal(mover.state.handoffLine.x2, 520);
+        assert.equal(mover.state.handoffLine.y2, 220);
+      }
+    }
+  }
+  assert.equal(done, true);
+  assert.equal(sawHandoffBeforeRelease, true, 'New silk anchor must attach before old line releases');
+  assert.equal(Math.round(mover.state.x), 520);
+  assert.equal(Math.round(mover.state.y), 220);
+  assert.equal(mover.state.dragline, null);
+  assert.equal(mover.state.handoffLine, null);
+
+  // White silk styling check (no fantasy glow or blue tint).
+  const css = fs.readFileSync(path.join(__dirname, '..', 'spider.css'), 'utf8');
+  assert.ok(css.includes('rgba(255, 255, 255'));
+  assert.ok(!css.includes('drop-shadow'));
+});
+
 test('spider movement travels naturally without teleporting and produces silk draglines', () => {
   const mover = moveMod.createMover({ x: 100, y: 100 });
   mover.startRoute({ x: 500, y: 300 }, 'swing', 1.0);

@@ -27,39 +27,46 @@
   height: 100%;
 }
 
-/* Silk Web Strands — Fine, translucent silver-white with subtle micro-shadow */
+/* Realistic White Spider Silk — Fine, translucent white with subtle natural shadow */
 .gs-silk-shadow {
-  stroke: rgba(0, 0, 0, 0.55);
+  stroke: rgba(0, 0, 0, 0.42);
   stroke-linecap: round;
 }
 
 .gs-silk-strand {
-  stroke: rgba(226, 232, 240, 0.82);
+  stroke: rgba(255, 255, 255, 0.84);
   stroke-linecap: round;
 }
 
 .gs-silk--frame,
 .gs-silk--anchor {
-  stroke: rgba(241, 245, 249, 0.9);
+  stroke: rgba(255, 255, 255, 0.92);
 }
 
 .gs-silk--radial,
 .gs-silk--reinforce {
-  stroke: rgba(226, 232, 240, 0.78);
+  stroke: rgba(255, 255, 255, 0.8);
 }
 
 .gs-silk--spiral,
 .gs-silk--hub {
-  stroke: rgba(203, 213, 225, 0.68);
+  stroke: rgba(255, 255, 255, 0.66);
 }
 
 .gs-silk-node {
-  fill: rgba(241, 245, 249, 0.8);
+  fill: rgba(255, 255, 255, 0.86);
 }
 
-.gs-silk-dragline {
-  stroke: rgba(241, 245, 249, 0.84);
-  stroke-width: 0.75;
+.gs-silk-dragline,
+.gs-silk-handoff {
+  stroke: rgba(255, 255, 255, 0.94);
+  stroke-width: 0.88;
+  stroke-linecap: round;
+}
+
+.gs-silk-handoff {
+  stroke-dasharray: 2 1.5;
+  stroke: rgba(255, 255, 255, 0.78);
 }
 
 /* Realistic Small Spider Anatomy (NO round glow halo!) */
