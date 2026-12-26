@@ -286,12 +286,8 @@
 
     const snd = ensureSound(settings);
 
-    // Special procedural web-building spider engine (profile page exclusive per spec).
+    // Persistent Shadow DOM Spider AI & 10-minute Dynamic Nest Builder (inhabits all LeetCode pages).
     if (creature.specialEngine === 'web_weaver') {
-      if (layout !== 'profile') {
-        unmount();
-        return;
-      }
       if (activeSpider && mountedCreatureId === creature.id) {
         activeSpider.update({ reducedEffects, interactive, soundManager: snd });
         return;

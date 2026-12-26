@@ -481,12 +481,13 @@
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local') return;
       const keys = Object.keys(changes);
-      // Ignore frequent companion position snapshots so moving never triggers GET_STATE loops.
+      // Ignore frequent companion & spider nest snapshots so moving never triggers GET_STATE loops.
       if (
         keys.some(
           (k) =>
             k.startsWith('gemstreak_') &&
-            k !== constants.STORAGE_KEYS.COMPANION_STATE
+            k !== constants.STORAGE_KEYS.COMPANION_STATE &&
+            k !== constants.STORAGE_KEYS.SPIDER_NEST
         )
       ) {
         chrome.runtime.sendMessage({ type: MESSAGES.GET_STATE }, (response) => {

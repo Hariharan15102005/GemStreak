@@ -1,0 +1,155 @@
+/* GemStreak Spider — Shadow DOM Isolated Stylesheet (Zero LeetCode CSS conflicts) */
+
+:host {
+  all: initial;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none !important;
+  z-index: 2147481990;
+  overflow: visible;
+}
+
+.gs-spider-svg-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none !important;
+}
+
+.gs-spider-svg-layer.is-preview {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Silk Web Strands — Fine, translucent silver-white with subtle micro-shadow */
+.gs-silk-shadow {
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-linecap: round;
+}
+
+.gs-silk-strand {
+  stroke: rgba(226, 232, 240, 0.82);
+  stroke-linecap: round;
+}
+
+.gs-silk--frame,
+.gs-silk--anchor {
+  stroke: rgba(241, 245, 249, 0.9);
+}
+
+.gs-silk--radial,
+.gs-silk--reinforce {
+  stroke: rgba(226, 232, 240, 0.78);
+}
+
+.gs-silk--spiral,
+.gs-silk--hub {
+  stroke: rgba(203, 213, 225, 0.68);
+}
+
+.gs-silk-node {
+  fill: rgba(241, 245, 249, 0.8);
+}
+
+.gs-silk-dragline {
+  stroke: rgba(241, 245, 249, 0.84);
+  stroke-width: 0.75;
+}
+
+/* Realistic Small Spider Anatomy (NO round glow halo!) */
+.gs-spider-femur {
+  stroke: #1A1F2A;
+  stroke-width: 2.55;
+}
+
+.gs-spider-tibia {
+  stroke: #0D1118;
+  stroke-width: 1.55;
+}
+
+.gs-spider-joint {
+  fill: #334155;
+}
+
+.gs-spider-setae {
+  stroke: rgba(203, 213, 225, 0.34);
+  stroke-width: 0.45;
+  stroke-linecap: round;
+}
+
+.gs-spider-abdomen {
+  fill: #1A1F2B;
+  stroke: rgba(203, 213, 225, 0.38);
+  stroke-width: 0.8;
+}
+
+.gs-spider-mark {
+  fill: rgba(203, 213, 225, 0.24);
+}
+
+.gs-spider-spinneret {
+  fill: #334155;
+}
+
+.gs-spider-ceph {
+  fill: #141923;
+  stroke: rgba(203, 213, 225, 0.4);
+  stroke-width: 0.75;
+}
+
+.gs-spider-groove {
+  stroke: rgba(0, 0, 0, 0.65);
+  stroke-width: 0.6;
+}
+
+.gs-spider-palp {
+  stroke: #334155;
+  stroke-width: 1.25;
+}
+
+.gs-spider-fang {
+  fill: #0B0F17;
+  stroke: rgba(226, 232, 240, 0.5);
+  stroke-width: 0.5;
+}
+
+.gs-spider-eye {
+  fill: #020617;
+}
+
+.gs-spider-eye-glint {
+  fill: #E2E8F0;
+}
+
+/* Tiny transparent interactive hit target following only the spider body */
+.gs-spider-hit {
+  position: fixed;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 2147481995;
+  outline-offset: 2px;
+}
+
+.gs-spider-hit:focus-visible {
+  outline: 1px solid rgba(203, 213, 225, 0.72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-silk-strand,
+  .gs-silk-dragline {
+    transition: none;
+  }
+}
