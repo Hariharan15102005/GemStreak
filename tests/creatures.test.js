@@ -13,10 +13,10 @@ test('all 23 exact evolution milestone boundaries match mandatory configuration'
   const cases = [
     [0, 'baby-griffin', 1],
     [249, 'baby-griffin', 1],
-    [250, 'hydra', 2],
-    [499, 'hydra', 2],
-    [500, 'godzilla', 3],
-    [999, 'godzilla', 3],
+    [250, 'godzilla', 2],
+    [499, 'godzilla', 2],
+    [500, 'hydra', 3],
+    [999, 'hydra', 3],
     [1000, 'kraken', 4],
     [1499, 'kraken', 4],
     [1500, 'king-kong', 5],
@@ -61,10 +61,10 @@ test('exact status panel example: 2,250 -> Phoenix (6/12) -> War Titan (250 left
 
 test('locked creatures cannot be equipped via computeEvolution', () => {
   const evo = creatures.computeEvolution(400, 'phoenix');
-  assert.equal(evo.highestUnlocked.id, 'hydra');
-  assert.equal(evo.active.id, 'hydra');
-  assert.equal(creatures.isCreatureUnlocked('godzilla', 499), false);
-  assert.equal(creatures.isCreatureUnlocked('godzilla', 500), true);
+  assert.equal(evo.highestUnlocked.id, 'godzilla');
+  assert.equal(evo.active.id, 'godzilla');
+  assert.equal(creatures.isCreatureUnlocked('hydra', 499), false);
+  assert.equal(creatures.isCreatureUnlocked('hydra', 500), true);
 
   const custom = creatures.computeEvolution(2250, 'baby-griffin');
   assert.equal(custom.highestUnlocked.id, 'phoenix');
@@ -403,11 +403,11 @@ test('5-tier progressive physical evolution grows anatomy and 3D math works with
   assert.equal(creatures.computeEvolutionTier(2250, phx).tier, 3);
   assert.equal(creatures.computeEvolutionTier(2450, phx).tier, 5);
 
-  // Inside Godzilla's band (500..1000): Tier 1 at 500, Tier 3 at 750, Tier 5 at 900+.
+  // Inside Godzilla's band (250..500): Tier 1 at 250, Tier 3 at 375, Tier 5 at 450+.
   const gz = creatures.getCreatureById('godzilla');
-  assert.equal(creatures.computeEvolutionTier(500, gz).tier, 1);
-  assert.equal(creatures.computeEvolutionTier(750, gz).tier, 3);
-  assert.equal(creatures.computeEvolutionTier(900, gz).tier, 5);
+  assert.equal(creatures.computeEvolutionTier(250, gz).tier, 1);
+  assert.equal(creatures.computeEvolutionTier(375, gz).tier, 3);
+  assert.equal(creatures.computeEvolutionTier(450, gz).tier, 5);
 
   // Verify genuine anatomical growth across Tier 1 -> Tier 5.
   const hydra = creatures.getCreatureById('hydra');

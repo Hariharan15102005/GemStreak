@@ -23,19 +23,19 @@ test('initial session reflects real equipped creature and unlock rules', () => {
   const session = previewSession.createPreviewSession({
     creaturesMod: creatures,
     initialEquipped: {
-      equippedCreatureId: 'hydra',
+      equippedCreatureId: 'godzilla',
       lifetimeUniqueSolved: 300,
     },
   });
 
   const view = session.getViewState();
-  assert.equal(view.equippedCreatureId, 'hydra');
-  assert.equal(view.previewCreatureId, 'hydra');
+  assert.equal(view.equippedCreatureId, 'godzilla');
+  assert.equal(view.previewCreatureId, 'godzilla');
   assert.equal(view.isPreviewing, false);
   assert.equal(view.isEquippedPreview, true);
   assert.equal(view.isLockedPreview, false);
   assert.equal(view.canEquip, false);
-  assert.deepEqual(view.unlockedIds, ['baby-griffin', 'hydra']);
+  assert.deepEqual(view.unlockedIds, ['baby-griffin', 'godzilla']);
   assert.equal(view.previewTier.tier, 2); // 300 in [250, 500) -> Evolved (Tier 2)
   session.dispose();
 });
