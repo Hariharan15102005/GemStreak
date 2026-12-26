@@ -23,19 +23,19 @@ test('initial session reflects real equipped creature and unlock rules', () => {
   const session = previewSession.createPreviewSession({
     creaturesMod: creatures,
     initialEquipped: {
-      equippedCreatureId: 'spider',
+      equippedCreatureId: 'hydra',
       lifetimeUniqueSolved: 300,
     },
   });
 
   const view = session.getViewState();
-  assert.equal(view.equippedCreatureId, 'spider');
-  assert.equal(view.previewCreatureId, 'spider');
+  assert.equal(view.equippedCreatureId, 'hydra');
+  assert.equal(view.previewCreatureId, 'hydra');
   assert.equal(view.isPreviewing, false);
   assert.equal(view.isEquippedPreview, true);
   assert.equal(view.isLockedPreview, false);
   assert.equal(view.canEquip, false);
-  assert.deepEqual(view.unlockedIds, ['baby-griffin', 'spider']);
+  assert.deepEqual(view.unlockedIds, ['baby-griffin', 'hydra']);
   assert.equal(view.previewTier.tier, 2); // 300 in [250, 500) -> Evolved (Tier 2)
   session.dispose();
 });
@@ -46,13 +46,13 @@ test('previewing unlocked creature is temporary and never auto-equips', async ()
     creaturesMod: creatures,
     initialEquipped: {
       equippedCreatureId: 'godzilla',
-      lifetimeUniqueSolved: 600, // baby-griffin, godzilla, spider unlocked
+      lifetimeUniqueSolved: 600, // baby-griffin, hydra, godzilla unlocked
     },
   });
 
-  const res = session.selectPreview('spider');
+  const res = session.selectPreview('hydra');
   assert.equal(res.ok, true);
-  assert.equal(res.view.previewCreatureId, 'spider');
+  assert.equal(res.view.previewCreatureId, 'hydra');
   assert.equal(res.view.equippedCreatureId, 'godzilla'); // unchanged!
   assert.equal(res.view.isPreviewing, true);
   assert.equal(res.view.isLockedPreview, false);
@@ -117,8 +117,8 @@ test('rapid creature switching disposes previous resources and rejects stale mou
   const s1 = session.selectPreview('phoenix');
   assert.equal(session.registerResources(s1.seq, makeTrackedResources('phoenix', log)), true);
 
-  // Switch rapidly to spider -> phoenix must be fully torn down immediately.
-  const s2 = session.selectPreview('spider');
+  // Switch rapidly to hydra -> phoenix must be fully torn down immediately.
+  const s2 = session.selectPreview('hydra');
   assert.ok(log.includes('phoenix:destroyRenderer'));
   assert.ok(log.includes('phoenix:destroyController'));
   assert.ok(log.includes('phoenix:clearTimers'));
@@ -131,11 +131,11 @@ test('rapid creature switching disposes previous resources and rejects stale mou
   assert.ok(log.includes('stale-phoenix:destroyRenderer'));
   assert.ok(log.includes('stale-phoenix:destroyController'));
 
-  // Register s2, then rapidly switch to godzilla -> spider destroyed.
-  assert.equal(session.registerResources(s2.seq, makeTrackedResources('spider', log)), true);
+  // Register s2, then rapidly switch to godzilla -> hydra destroyed.
+  assert.equal(session.registerResources(s2.seq, makeTrackedResources('hydra', log)), true);
   const s3 = session.selectPreview('godzilla');
-  assert.ok(log.includes('spider:destroyRenderer'));
-  assert.ok(log.includes('spider:destroyController'));
+  assert.ok(log.includes('hydra:destroyRenderer'));
+  assert.ok(log.includes('hydra:destroyController'));
 
   assert.equal(session.registerResources(s3.seq, makeTrackedResources('godzilla', log)), true);
 

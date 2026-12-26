@@ -488,7 +488,8 @@
             k.startsWith('gemstreak_') &&
             k !== constants.STORAGE_KEYS.COMPANION_STATE &&
             k !== constants.STORAGE_KEYS.SPIDER_NEST &&
-            k !== constants.STORAGE_KEYS.BATTLE_STATE
+            k !== constants.STORAGE_KEYS.BATTLE_STATE &&
+            k !== constants.STORAGE_KEYS.ECOSYSTEM_STATE
         )
       ) {
         chrome.runtime.sendMessage({ type: MESSAGES.GET_STATE }, (response) => {

@@ -78,34 +78,32 @@
             </g>
           </g>`;
 
-      case 'spider':
+      case 'hydra':
         return `
           <g class="c-body">
-            <!-- Delicate silk web frame hint -->
-            <path d="M12 18 L60 60 L108 16 M60 60 L14 96 M60 60 L106 94 M28 32 Q60 44 92 30 M26 78 Q60 72 94 78" fill="none" stroke="${accent}" stroke-opacity="0.3" stroke-width="0.9"/>
-            <!-- Eight independently articulated legs -->
-            <g stroke="${accent}" stroke-linecap="round" stroke-linejoin="round" fill="none">
-              <path d="M53 60 L35 46 L22 24" stroke-width="2.1"/>
-              <path d="M51 64 L29 56 L12 46" stroke-width="2.0"/>
-              <path d="M51 69 L30 78 L15 94" stroke-width="1.9"/>
-              <path d="M54 73 L36 90 L26 110" stroke-width="2.0"/>
-              <path d="M67 60 L85 46 L98 24" stroke-width="2.1"/>
-              <path d="M69 64 L91 56 L108 46" stroke-width="2.0"/>
-              <path d="M69 69 L90 78 L105 94" stroke-width="1.9"/>
-              <path d="M66 73 L84 90 L94 110" stroke-width="2.0"/>
+            <ellipse cx="60" cy="100" rx="34" ry="7" fill="${accent}" opacity="0.16"/>
+            <!-- Coiled serpent base -->
+            <path d="M26 94 C24 76, 94 76, 94 92 C94 104, 30 106, 26 94 Z" fill="${primary}" stroke="${accent}" stroke-width="1.5"/>
+            <path d="M36 86 C38 72, 84 72, 82 86 C70 92, 48 92, 36 86 Z" fill="#043A2C" stroke="${accent}" stroke-width="1.2"/>
+            <!-- Left head & neck -->
+            <g class="c-head-1">
+              <path d="M46 80 C34 62, 18 56, 24 38 C28 28, 34 30, 32 42 C28 54, 42 62, 52 78 Z" fill="url(#g_${id})" stroke="${accent}" stroke-width="1.3"/>
+              <path d="M20 34 L10 38 L21 43 L28 40 L26 31 Z" fill="${primary}" stroke="${accent}" stroke-width="1.2"/>
+              <circle cx="22" cy="35" r="1.7" fill="#A7F3D0"/>
             </g>
-            <!-- Sculpted teardrop abdomen -->
-            <path d="M60 32 C74 34, 78 52, 68 62 C64 65, 56 65, 52 62 C42 52, 46 34, 60 32 Z" fill="url(#g_${id})" stroke="${accent}" stroke-width="1.3"/>
-            <polygon points="60,40 65,48 60,55 55,48" fill="${accent}" fill-opacity="0.28"/>
-            <!-- Distinct cephalothorax -->
-            <ellipse cx="60" cy="69" rx="10" ry="9" fill="#141821" stroke="${accent}" stroke-width="1.3"/>
-            <!-- Fangs & pedipalps -->
-            <path d="M55 77 Q52 84 56 87 M65 77 Q68 84 64 87" fill="none" stroke="${accent}" stroke-width="1.5" stroke-linecap="round"/>
-            <path d="M57 77 L58 84 M63 77 L62 84" stroke="#E2E8F0" stroke-width="1.3" stroke-linecap="round"/>
-            <!-- Reflective eyes cluster -->
-            <g class="c-head" fill="#E2E8F0">
-              <circle cx="57" cy="74" r="1.4"/><circle cx="63" cy="74" r="1.4"/>
-              <circle cx="54" cy="72.5" r="0.9"/><circle cx="66" cy="72.5" r="0.9"/>
+            <!-- Right head & neck -->
+            <g class="c-head-3">
+              <path d="M74 80 C86 62, 102 56, 96 38 C92 28, 86 30, 88 42 C92 54, 78 62, 68 78 Z" fill="url(#g_${id})" stroke="${accent}" stroke-width="1.3"/>
+              <path d="M100 34 L110 38 L99 43 L92 40 L94 31 Z" fill="${primary}" stroke="${accent}" stroke-width="1.2"/>
+              <circle cx="98" cy="35" r="1.7" fill="#A7F3D0"/>
+            </g>
+            <!-- Center alpha head & neck -->
+            <g class="c-head-2">
+              <path d="M55 78 C53 56, 52 38, 60 22 C66 36, 66 56, 65 78 Z" fill="url(#g_${id})" stroke="${accent}" stroke-width="1.4"/>
+              <path d="M52 24 L50 12 L58 18 L62 10 L66 18 L73 14 L68 26 L60 32 Z" fill="${primary}" stroke="${accent}" stroke-width="1.3"/>
+              <path class="c-jaw" d="M54 27 L66 27 L62 33 Z" fill="#064E3B"/>
+              <circle cx="57" cy="22" r="1.8" fill="#6EE7B7"/>
+              <circle cx="64" cy="22" r="1.8" fill="#6EE7B7"/>
             </g>
           </g>`;
 

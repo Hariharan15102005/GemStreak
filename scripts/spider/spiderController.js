@@ -31,6 +31,7 @@
       animMod: require('./spiderAnimation.js'),
       interactMod: require('./spiderInteraction.js'),
       storageMod: require('./spiderStorage.js'),
+      nestMod: require('./spiderNestManager.js'),
     };
   } else {
     const GS = root.GemStreak || {};
@@ -44,6 +45,7 @@
       animMod: GS.spiderAnimation,
       interactMod: GS.spiderInteraction,
       storageMod: GS.spiderStorage,
+      nestMod: GS.spiderNestManager,
     };
   }
   const api = factory(mods);
@@ -116,10 +118,16 @@
     let escapesCount = 0;
     let isRebuilding = false;
     let battleHeld = false;
-    let abandonMode = options.abandonMode || 'intact'; // 'intact' | 'fade'
+    let abandonMode = options.abandonMode || 'fade'; // 'fade' keeps old nest during travel then gently dismantles
+    const preferredCorner = options.preferredCorner || 'tr';
 
     const env = scanner.scan(true);
-    const startCluster = mods.anchorMod.selectNestCluster(env, { compact: isPreview, rng });
+    const startCluster = isPreview
+      ? mods.anchorMod.selectNestCluster(env, { compact: true, rng })
+      : mods.anchorMod.selectNestCluster(env, {
+          compact: false,
+          rng: () => (preferredCorner === 'tr' ? 0.01 : preferredCorner === 'br' ? 0.3 : preferredCorner === 'tl' ? 0.6 : 0.9),
+        });
     nest = mods.webMod.createNestBlueprint(startCluster, { durationMs: buildDurationMs, rng });
 
     const mover = mods.moveMod.createMover({
@@ -167,17 +175,19 @@
       mover.cancelRoute();
     }
 
-    function startEscapeRoute() {
+    function startEscapeRoute(avoidPos = null, avoidCorner = null) {
       const freshEnv = scanner.scan(false);
       const nextCluster = mods.anchorMod.selectNestCluster(freshEnv, {
         compact: isPreview,
         rng,
-        avoidPos: threatPointer || { x: mover.state.x, y: mover.state.y },
-        avoidSectorId: nest && nest.cluster ? nest.cluster.sectorId : null,
+        avoidPos: avoidPos || threatPointer || { x: mover.state.x, y: mover.state.y },
+        avoidSectorId: avoidCorner || (nest && nest.cluster ? nest.cluster.sectorId : null),
       });
 
       if (nest) {
-        if (abandonMode === 'fade') {
+        if (abandonMode === 'fade' && mods.nestMod) {
+          fadingNest = mods.nestMod.beginRelocation(nest, 'fade_after_travel');
+        } else if (abandonMode === 'fade') {
           nest.abandoned = true;
           fadingNest = nest;
         }
@@ -188,6 +198,24 @@
       mover.startRoute(dest, null, 1.0, rng);
       aiState = mods.aiMod.STATES.ESCAPING;
       escapesCount += 1;
+      return {
+        sectorId: nextCluster.sectorId,
+        x: Math.round(nextCluster.cx),
+        y: Math.round(nextCluster.cy),
+        nestId: nest.nestId,
+      };
+    }
+
+    function getDiscoveryInfo() {
+      if (mods.nestMod) {
+        return mods.nestMod.buildDiscoveryInfo(nest, mover.state, aiState, abandonMode === 'fade' ? 'fade_after_travel' : 'keep_intact');
+      }
+      return {
+        spiderPosition: { x: Math.round(mover.state.x), y: Math.round(mover.state.y) },
+        nestId: nest && nest.nestId,
+        nestPosition: { x: Math.round((nest && nest.cluster && nest.cluster.cx) || 0), y: Math.round((nest && nest.cluster && nest.cluster.cy) || 0) },
+        spiderState: aiState,
+      };
     }
 
     function holdForBattle(pointer) {
@@ -239,10 +267,14 @@
       const dtSec = Math.min(0.08, safeDtMs / 1000);
       elapsedSec += dtSec;
 
-      // Fade abandoned nest gracefully when configured.
-      if (fadingNest) {
-        fadingNest.alpha = Math.max(0, (fadingNest.alpha || 1) - dtSec * 0.45);
-        if (fadingNest.alpha <= 0) fadingNest = null;
+      // Fade abandoned nest gracefully AFTER spider leaves (visual continuity!).
+      if (fadingNest && aiState !== mods.aiMod.STATES.ESCAPING) {
+        if (mods.nestMod) {
+          fadingNest = mods.nestMod.stepRelocationFade(fadingNest, dtSec, abandonMode === 'fade' ? 'fade_after_travel' : 'keep_intact');
+        } else {
+          fadingNest.alpha = Math.max(0, (fadingNest.alpha || 1) - dtSec * 0.28);
+          if (fadingNest.alpha <= 0) fadingNest = null;
+        }
       }
 
       // Held in defensive battle standoff (only while user-authorized battle is running).
@@ -385,8 +417,9 @@
       step,
       triggerThreat,
       holdForBattle,
-      retreatFromBattle,
+      retreatFromBattle: startEscapeRoute,
       releaseFromBattle,
+      getDiscoveryInfo,
       notifyPointer,
       handleViewportChange,
       getSnapshot,
@@ -457,11 +490,9 @@
       scanner,
       durationMs: initialOptions.durationMs,
       sensitivity: initialOptions.sensitivity,
-      abandonMode: initialOptions.abandonMode || 'intact',
+      preferredCorner: initialOptions.preferredCorner || 'tr',
+      abandonMode: initialOptions.abandonMode || 'fade',
     });
-
-    const onExplicitClick =
-      typeof initialOptions.onExplicitClick === 'function' ? initialOptions.onExplicitClick : null;
 
     // Tiny transparent interactive hit button tracking ONLY the spider body (nameless!).
     let hitBtn = null;
@@ -518,15 +549,7 @@
       if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
       const pt = e && typeof e.clientX === 'number' ? { x: e.clientX, y: e.clientY } : null;
 
-      // Only explicit user clicks/keyboard activation can request a battle!
-      if (isViewport && onExplicitClick && (!e || e.type === 'click' || e.type === 'keydown')) {
-        const battleResp = onExplicitClick(pt, battleHandle);
-        if (battleResp && battleResp.started) {
-          flushSave();
-          return;
-        }
-      }
-
+      // Clicking the SPIDER NEVER starts a battle! Spider reacts strictly independently.
       if (session.triggerThreat(pt)) {
         if (opts.soundManager && typeof opts.soundManager.unlock === 'function') opts.soundManager.unlock();
         if (opts.soundManager && typeof opts.soundManager.play === 'function') {
@@ -541,8 +564,14 @@
         const s = session.getState();
         return { x: s.spiderX, y: s.spiderY };
       },
+      getDiscoveryInfo: () => session.getDiscoveryInfo(),
+      onCreatureApproaching: (ptr) => session.holdForBattle(ptr),
+      relocateAwayFrom: (ptr, avoidCorner) => {
+        session.releaseFromBattle();
+        return session.retreatFromBattle(ptr, avoidCorner);
+      },
       onBattleChallenge: (ptr) => session.holdForBattle(ptr),
-      onBattleRetreat: () => session.retreatFromBattle(),
+      onBattleRetreat: (ptr, avoidCorner) => session.retreatFromBattle(ptr, avoidCorner),
       onBattleEnd: () => session.releaseFromBattle(),
     });
 

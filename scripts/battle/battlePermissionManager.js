@@ -1,14 +1,12 @@
 /**
- * GemStreak Battle — Strict User-Controlled Battle Permission Manager.
+ * GemStreak Battle — Strict User-Controlled Discovery & Battle Permission Gate.
  *
- * Non-negotiable invariants:
+ * Non-negotiable Two-Character Ecosystem rules:
  * - Default state is ALWAYS peaceful: `battlePermission = false`, `battleActive = false`.
- * - ONLY an explicit user click directly on the spider (`explicitSpiderClick === true`)
- *   may authorize a battle. Proximity, random events, scrolling, DOM mutations,
- *   and AI ticks are unconditionally rejected.
- * - Single controlled entry point: `requestBattlePermission(ctx)`.
- * - Protects equipped creatures during preview, evolution, or active interactions.
- * - Resets `battlePermission = false` and `battleActive = false` after every battle.
+ * - ONLY an explicit click on the equipped MYTHICAL CREATURE (`explicitCreatureClick === true`)
+ *   authorizes spider discovery & confrontation.
+ * - Clicking the SPIDER (`explicitSpiderClick`) NEVER starts a battle!
+ * - Cursor proximity, scrolling, refresh, idle animations, and nest building NEVER start battle.
  */
 (function (root, factory) {
   const api = factory();
@@ -24,57 +22,30 @@
     let battlePermission = false;
     let battleActive = false;
 
-    /**
-     * Single controlled authorization gate for initiating a mythical creature vs spider battle.
-     */
     function requestBattlePermission(ctx = {}) {
-      if (ctx.explicitSpiderClick !== true) {
-        return { allowed: false, reason: 'not_explicit_click' };
+      if (ctx.explicitSpiderClick === true) {
+        return { allowed: false, reason: 'spider_click_forbidden' };
+      }
+      if (ctx.explicitCreatureClick !== true) {
+        return { allowed: false, reason: 'not_explicit_creature_click' };
       }
       if (battleActive) {
         return { allowed: false, reason: 'battle_already_active' };
       }
       if (ctx.isPreviewMode === true) {
-        return {
-          allowed: false,
-          reason: 'preview_mode',
-          message: 'Exit preview mode to challenge the spider.',
-        };
+        return { allowed: false, reason: 'preview_mode' };
       }
       if (!ctx.hasEquippedCreature) {
-        return {
-          allowed: false,
-          reason: 'no_equipped_creature',
-          message: 'Equip a mythical creature to challenge the spider!',
-        };
-      }
-      if (ctx.creatureIsSpider === true) {
-        return {
-          allowed: false,
-          reason: 'same_species',
-          message: 'Equip a mythical creature to challenge the spider!',
-        };
+        return { allowed: false, reason: 'no_equipped_creature' };
       }
       if (ctx.creatureVisible === false) {
-        return {
-          allowed: false,
-          reason: 'creature_hidden',
-          message: 'Enable your mythical creature to challenge the spider!',
-        };
+        return { allowed: false, reason: 'creature_hidden' };
       }
       if (ctx.isEvolving === true) {
-        return {
-          allowed: false,
-          reason: 'creature_evolving',
-          message: 'Your guardian is evolving — try again shortly.',
-        };
+        return { allowed: false, reason: 'creature_evolving' };
       }
       if (ctx.isProtectedInteraction === true) {
-        return {
-          allowed: false,
-          reason: 'creature_busy',
-          message: 'Your guardian is busy — try again in a moment.',
-        };
+        return { allowed: false, reason: 'creature_busy' };
       }
 
       battlePermission = true;

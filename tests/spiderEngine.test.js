@@ -202,10 +202,10 @@ test('session persists & restores 10-minute nest across reloads and escapes clea
   assert.ok(contentSrc.includes('SPIDER_NEST'));
 });
 
-test('all 10 modular spider files contain zero hardcoded creature IDs, enforce Shadow DOM & nameless UI', () => {
+test('all 11 modular spider files contain zero hardcoded creature IDs, enforce Shadow DOM & nameless UI, and keep spider OUT of mythical roster', () => {
   const spiderDir = path.join(__dirname, '..', 'scripts', 'spider');
   const files = fs.readdirSync(spiderDir).filter((f) => f.endsWith('.js'));
-  assert.equal(files.length, 10);
+  assert.equal(files.length, 11);
 
   for (const f of files) {
     const src = fs.readFileSync(path.join(spiderDir, f), 'utf8');
@@ -217,6 +217,8 @@ test('all 10 modular spider files contain zero hardcoded creature IDs, enforce S
 
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'spider.css')));
   assert.equal(animMod.LEG_SPECS.length, 8);
-  assert.equal(creatures.CREATURES.find((c) => c.level === 2).id, 'spider');
+  // Spider must NOT be inside the mythical creature collection!
+  assert.equal(creatures.CREATURES.some((c) => c.id === 'spider'), false);
+  assert.equal(creatures.CREATURES.length, 12);
   assert.equal(spiderEngine.FULL_BUILD_DURATION_MS, 600000);
 });
