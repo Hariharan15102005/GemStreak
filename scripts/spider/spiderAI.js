@@ -100,7 +100,7 @@
       return arrivedAtEscape ? (isRebuilding ? STATES.REBUILDING : STATES.SETTLING) : STATES.ESCAPING;
     }
 
-    // Progressive 10-minute nest construction cycle.
+    // Progressive 1-minute nest construction cycle.
     if (nest && !nest.complete) {
       if (nest.phase === 'EXPLORE') {
         const sub = (nest.elapsedMs / Math.max(1, nest.durationMs)) * 600;

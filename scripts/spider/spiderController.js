@@ -15,7 +15,7 @@
  *   - spiderStorage.js
  *
  * Supports:
- *   - `mode: 'viewport'` — Persistent 10-minute (600s) nest builder across LeetCode pages
+ *   - `mode: 'viewport'` — Persistent 1-minute (60s) nest builder across LeetCode pages
  *   - `mode: 'preview'`  — Compact isolated showroom preview inside popup (no storage writes)
  */
 (function (root, factory) {
@@ -139,6 +139,9 @@
 
     function hydrate(saved) {
       if (!saved || !saved.nestId || !Array.isArray(saved.threads) || !saved.cluster) return false;
+      // Reject older longer-duration cached nests (e.g. legacy 10-minute blueprints)
+      // so the fresh 1-minute timeline & scaled thread windows take effect cleanly.
+      if (Number(saved.durationMs || 0) > buildDurationMs) return false;
       const freshEnv = scanner.scan(true);
       const revalidated = mods.anchorMod.revalidateCluster(saved.cluster, freshEnv);
       if (!revalidated) return false;
@@ -305,7 +308,7 @@
         return;
       }
 
-      // Advance 10-minute nest blueprint using REAL elapsed milliseconds.
+      // Advance 1-minute nest blueprint using REAL elapsed milliseconds.
       const build = mods.webMod.advanceNest(nest, safeDtMs);
       const target = build.spiderTarget || { x: nest.cluster.cx, y: nest.cluster.cy };
       const dyToTarget = target.y - mover.state.y;
@@ -413,7 +416,7 @@
       };
     }
 
-    function seedStarterProgress(targetMs = 280000) {
+    function seedStarterProgress(targetMs = 26000) {
       if (!nest) return;
       const desired = Math.min(nest.durationMs, Math.max(0, Number(targetMs || 0)));
       if (nest.elapsedMs < desired) {
@@ -644,20 +647,19 @@
     }
 
     // Immediately show the crisp white starter web scaffold (outer frame + main anchors +
-    // first radial spokes) on reload while the spider progressively weaves the spiral,
-    // remaining radials, reinforcements & hub over the rest of the 10-minute timeline.
-    const STARTER_MS = 290000;
+    // first radial spokes) on reload while the spider progressively weaves the remaining
+    // radials, 6 spiral rings, reinforcements & hub over the rest of the 1-minute timeline.
+    const STARTER_MS = 26000;
     if (isViewport && initialOptions.seedVisibleStarter !== false) {
       session.seedStarterProgress(STARTER_MS);
     }
 
-    // Hydrate persisted 10-minute nest across page refreshes & SPA navigation!
+    // Hydrate persisted 1-minute nest across page refreshes & SPA navigation!
     if (isViewport && mods.storageMod && typeof mods.storageMod.load === 'function') {
       mods.storageMod.load().then((saved) => {
         if (!alive) return;
-        if (saved) {
-          session.hydrate(saved);
-          // Upgrade any previously cached empty (0-60s) nest so the white web is always visible!
+        if (saved && session.hydrate(saved)) {
+          // Upgrade any previously cached empty (0-6s) nest so the white web is always visible!
           if ((saved.elapsedMs || 0) < STARTER_MS) {
             session.seedStarterProgress(STARTER_MS);
           }
@@ -692,7 +694,7 @@
       lastTs = ts;
 
       if (!opts.paused) {
-        // Real elapsed wall time keeps the 10-minute timer accurate even after background throttling!
+        // Real elapsed wall time keeps the 1-minute timer accurate even after background throttling!
         render(elapsedWallMs);
       }
       if (!opts.reducedMotion) {

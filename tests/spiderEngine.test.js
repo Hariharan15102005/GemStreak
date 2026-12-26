@@ -95,35 +95,35 @@ test('environment scanner finds DOM anchors, skips invisible/tiny/GemStreak node
   assert.ok(rescaled.cx > 0 && rescaled.cx < 1600);
 });
 
-test('10-minute (600s) nest construction uses real elapsed time and builds strand-by-strand', () => {
-  assert.equal(webMod.FULL_BUILD_DURATION_MS, 600000);
+test('1-minute (60s) nest construction uses real elapsed time and builds strand-by-strand', () => {
+  assert.equal(webMod.FULL_BUILD_DURATION_MS, 60000);
   assert.equal(webMod.getPhaseForElapsed(0), 'EXPLORE');
-  assert.equal(webMod.getPhaseForElapsed(90000), 'OUTER_FRAME');
-  assert.equal(webMod.getPhaseForElapsed(180000), 'MAIN_ANCHORS');
-  assert.equal(webMod.getPhaseForElapsed(300000), 'RADIALS');
-  assert.equal(webMod.getPhaseForElapsed(420000), 'SPIRALS');
-  assert.equal(webMod.getPhaseForElapsed(510000), 'REINFORCE');
-  assert.equal(webMod.getPhaseForElapsed(570000), 'FINALIZE');
-  assert.equal(webMod.getPhaseForElapsed(600000), 'COMPLETE');
+  assert.equal(webMod.getPhaseForElapsed(9000), 'OUTER_FRAME');
+  assert.equal(webMod.getPhaseForElapsed(18000), 'MAIN_ANCHORS');
+  assert.equal(webMod.getPhaseForElapsed(30000), 'RADIALS');
+  assert.equal(webMod.getPhaseForElapsed(42000), 'SPIRALS');
+  assert.equal(webMod.getPhaseForElapsed(51000), 'REINFORCE');
+  assert.equal(webMod.getPhaseForElapsed(57000), 'FINALIZE');
+  assert.equal(webMod.getPhaseForElapsed(60000), 'COMPLETE');
 
   const scanner = scannerMod.createScanner({ width: 1280, height: 720 });
   const cluster = anchorMod.selectNestCluster(scanner.scan(true), { rng: () => 0.3 });
   const nest = webMod.createNestBlueprint(cluster, { rng: () => 0.4 });
   assert.ok(nest.threads.length > 70);
 
-  // At 30s (exploration): zero threads built yet.
-  let stepRes = webMod.advanceNest(nest, 30000);
+  // At 3s (exploration): zero threads built yet.
+  let stepRes = webMod.advanceNest(nest, 3000);
   assert.equal(stepRes.phase, 'EXPLORE');
   assert.equal(stepRes.builtCount, 0);
 
-  // At 150s: outer frame complete, main anchors underway, spirals not yet started.
-  stepRes = webMod.advanceNest(nest, 120000);
+  // At 15s: outer frame complete, main anchors underway, spirals not yet started.
+  stepRes = webMod.advanceNest(nest, 12000);
   assert.equal(stepRes.phase, 'MAIN_ANCHORS');
   assert.ok(nest.threads.some((t) => t.type === 'frame' && t.built));
   assert.ok(nest.threads.every((t) => t.type !== 'spiral' || !t.built));
 
-  // Advance to 600s: nest completes cleanly.
-  stepRes = webMod.advanceNest(nest, 450000);
+  // Advance to 60s: nest completes cleanly.
+  stepRes = webMod.advanceNest(nest, 45000);
   assert.equal(stepRes.phase, 'COMPLETE');
   assert.equal(nest.complete, true);
   assert.equal(stepRes.newlyCompleted, true);
@@ -170,9 +170,9 @@ test('spider swings physically underneath white silk line with continuous spinne
   assert.ok(!ctrlSrc.includes('width:0;height:0'));
   assert.ok(ctrlSrc.includes('width:100vw;height:100vh'));
 
-  // Starter scaffold makes visible white threads exist immediately on fresh load without finishing the 10-min build.
+  // Starter scaffold makes visible white threads exist immediately on fresh load without finishing the 1-min build.
   const s = controllerMod.createSession({ width: 1280, height: 720 });
-  s.seedStarterProgress(290000);
+  s.seedStarterProgress(26000);
   const st = s.getState();
   assert.ok(st.threadsBuilt >= 10, `Expected visible starter white threads, got ${st.threadsBuilt}`);
   assert.equal(st.complete, false);
@@ -209,7 +209,7 @@ test('proximity threat detection uses reaction delay & cooldown, direct click tr
   assert.equal(det.triggerDirect({ x: 100, y: 100 }, 2000).threatened, true);
 });
 
-test('session persists & restores 10-minute nest across reloads and escapes cleanly to another corner', () => {
+test('session persists & restores 1-minute nest across reloads and escapes cleanly to another corner', () => {
   let seed = 0.37;
   const rng = () => {
     seed = (seed * 9301 + 49297) % 233280;
@@ -218,22 +218,27 @@ test('session persists & restores 10-minute nest across reloads and escapes clea
   const s1 = controllerMod.createSession({ width: 1280, height: 720, rng });
   const initialSector = s1.getState().sectorId;
 
-  // Advance 5 minutes (300s) -> mid-way through radial threads.
-  for (let i = 0; i < 150; i++) s1.step(2000);
+  // Advance 30s -> mid-way through radial threads.
+  for (let i = 0; i < 15; i++) s1.step(2000);
   const mid = s1.getState();
-  assert.equal(mid.elapsedMs, 300000);
+  assert.equal(mid.elapsedMs, 30000);
   assert.equal(mid.phase, 'RADIALS');
   assert.ok(mid.threadsBuilt > 0);
 
   // Serialize snapshot (zero DOM references!) and hydrate into fresh session #2.
   const snap = s1.getSnapshot();
   assert.equal(typeof JSON.stringify(snap), 'string');
-  assert.equal(snap.elapsedMs, 300000);
+  assert.equal(snap.elapsedMs, 30000);
 
   const s2 = controllerMod.createSession({ width: 1440, height: 900, rng });
   assert.equal(s2.hydrate(snap), true);
-  assert.equal(s2.getState().elapsedMs, 300000);
+  assert.equal(s2.getState().elapsedMs, 30000);
   assert.equal(s2.getState().phase, 'RADIALS');
+
+  // Legacy 10-minute cached nest snapshot is rejected so the fresh 1-minute timeline takes over.
+  const s3 = controllerMod.createSession({ width: 1440, height: 900, rng });
+  assert.equal(s3.hydrate({ ...snap, durationMs: 600000 }), false);
+  assert.equal(s3.getState().elapsedMs, 0);
 
   // Threat triggers THREATENED -> ESCAPING -> new corner sector without teleporting.
   assert.equal(s2.triggerThreat({ x: s2.getState().spiderX, y: s2.getState().spiderY }), true);
@@ -268,5 +273,5 @@ test('all 11 modular spider files contain zero hardcoded creature IDs, enforce S
   // Spider must NOT be inside the mythical creature collection!
   assert.equal(creatures.CREATURES.some((c) => c.id === 'spider'), false);
   assert.equal(creatures.CREATURES.length, 12);
-  assert.equal(spiderEngine.FULL_BUILD_DURATION_MS, 600000);
+  assert.equal(spiderEngine.FULL_BUILD_DURATION_MS, 60000);
 });

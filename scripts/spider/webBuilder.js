@@ -1,18 +1,18 @@
 /**
- * GemStreak Spider — Elapsed-Time 10-Minute (600s) Procedural Nest Builder.
+ * GemStreak Spider — Elapsed-Time 1-Minute (60s) Procedural Nest Builder.
  *
  * Construction uses REAL elapsed milliseconds (not frame counts!), so browser
  * throttling, inactive tabs, SPA navigation, and page refreshes never corrupt
- * the 10-minute timeline.
+ * the 1-minute timeline.
  *
- * Exact Timeline (normal mode = 600,000 ms; compact preview = optional fastScale):
- *   0 –  60s: Exploration, anchor scouting & surface testing (no final silk yet)
- *  60 – 120s: Outer framework & first silk anchor threads
- * 120 – 240s: Main structural anchor connections
- * 240 – 360s: Radial supporting threads (hub -> outer anchors)
- * 360 – 480s: Progressive spiral capture threads & visible intersections
- * 480 – 540s: Reinforcing weak/missing connections & inspection
- * 540 – 600s: Final adjustments & settling into the completed nest
+ * Timeline (60,000 ms total; scales proportionally for any custom durationMs):
+ *   0 –  6s: Exploration, anchor scouting & surface testing
+ *   6 – 12s: Outer framework & first white silk anchor threads
+ *  12 – 24s: Main structural anchor connections
+ *  24 – 36s: Radial supporting threads (hub -> outer anchors)
+ *  36 – 48s: Progressive spiral capture threads & visible intersections
+ *  48 – 54s: Reinforcing weak/missing connections & inspection
+ *  54 – 60s: Final adjustments & settling into the completed nest
  */
 (function (root, factory) {
   const api = factory();
@@ -24,7 +24,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const FULL_BUILD_DURATION_MS = 600 * 1000; // 10 real minutes
+  const FULL_BUILD_DURATION_MS = 60 * 1000; // 1 real minute
 
   const PHASES = Object.freeze([
     Object.freeze({ id: 'EXPLORE', startSec: 0, endSec: 60 }),
@@ -58,7 +58,7 @@
 
   /**
    * Generate a full serializable procedural nest blueprint with scheduled build
-   * windows matching the 10-minute timeline (zero instant generation!).
+   * windows matching the 1-minute timeline (zero instant generation!).
    */
   function createNestBlueprint(cluster, options = {}) {
     const rng = options.rng || Math.random;
