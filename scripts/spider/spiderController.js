@@ -114,7 +114,9 @@
     let idleRollTimerSec = 2.4;
     let elapsedSec = 0;
     let escapesCount = 0;
-    let abandonMode = options.abandonMode || 'fade'; // 'fade' | 'intact'
+    let isRebuilding = false;
+    let battleHeld = false;
+    let abandonMode = options.abandonMode || 'intact'; // 'intact' | 'fade'
 
     const env = scanner.scan(true);
     const startCluster = mods.anchorMod.selectNestCluster(env, { compact: isPreview, rng });
@@ -181,10 +183,30 @@
         }
       }
       nest = mods.webMod.createNestBlueprint(nextCluster, { durationMs: buildDurationMs, rng });
+      isRebuilding = true;
       const dest = nextCluster.anchors[0] || { x: nextCluster.cx, y: nextCluster.cy };
       mover.startRoute(dest, null, 1.0, rng);
       aiState = mods.aiMod.STATES.ESCAPING;
       escapesCount += 1;
+    }
+
+    function holdForBattle(pointer) {
+      battleHeld = true;
+      threatPointer = pointer || threatPointer;
+      mover.cancelRoute();
+      aiState = mods.aiMod.STATES.THREATENED;
+    }
+
+    function retreatFromBattle() {
+      battleHeld = false;
+      startEscapeRoute();
+    }
+
+    function releaseFromBattle() {
+      battleHeld = false;
+      if (aiState === mods.aiMod.STATES.THREATENED) {
+        aiState = mods.aiMod.STATES.SETTLING;
+      }
     }
 
     function triggerThreat(pointer, nowMs = Date.now()) {
@@ -223,6 +245,12 @@
         if (fadingNest.alpha <= 0) fadingNest = null;
       }
 
+      // Held in defensive battle standoff (only while user-authorized battle is running).
+      if (battleHeld) {
+        if (threatPointer) mover.facePoint(threatPointer.x, threatPointer.y, dtSec);
+        return;
+      }
+
       // Alert reaction: briefly turn toward cursor/touch before fleeing.
       if (aiState === mods.aiMod.STATES.THREATENED) {
         if (threatPointer) {
@@ -239,7 +267,7 @@
       if (aiState === mods.aiMod.STATES.ESCAPING) {
         const arrived = mover.stepRoute(dtSec);
         if (arrived) {
-          aiState = mods.aiMod.STATES.EXPLORING;
+          aiState = isRebuilding ? mods.aiMod.STATES.REBUILDING : mods.aiMod.STATES.SETTLING;
         }
         return;
       }
@@ -247,7 +275,8 @@
       // Advance 10-minute nest blueprint using REAL elapsed milliseconds.
       const build = mods.webMod.advanceNest(nest, safeDtMs);
       const target = build.spiderTarget || { x: nest.cluster.cx, y: nest.cluster.cy };
-      const distToTarget = Math.hypot(target.x - mover.state.x, target.y - mover.state.y);
+      const dyToTarget = target.y - mover.state.y;
+      const distToTarget = Math.hypot(target.x - mover.state.x, dyToTarget);
 
       idleRollTimerSec -= dtSec;
       const idleExpired = idleRollTimerSec <= 0;
@@ -261,24 +290,34 @@
           arrivedAtTarget: distToTarget <= 12,
           nest,
           distToTarget,
+          dyToTarget,
           idleRollExpired: idleExpired,
           hasDamagedThreads: nest.threads.some((t) => t.damaged),
+          isRebuilding,
         },
         rng
       );
       aiState = nextState;
 
       // Execute locomotion appropriate to current AI state.
-      if (aiState === mods.aiMod.STATES.TRAVELLING) {
+      if (
+        aiState === mods.aiMod.STATES.CRAWLING ||
+        aiState === mods.aiMod.STATES.CLIMBING ||
+        aiState === mods.aiMod.STATES.DESCENDING
+      ) {
         if (!mover.state.activeRoute) {
-          mover.startRoute(target, distToTarget > 180 ? 'silk_bridge' : 'slow_walk', 1.0, rng);
+          const mode =
+            aiState === mods.aiMod.STATES.CLIMBING ? 'climb' :
+            aiState === mods.aiMod.STATES.DESCENDING ? 'rappel' :
+            distToTarget > 180 ? 'silk_bridge' : 'slow_walk';
+          mover.startRoute(target, mode, 1.0, rng);
         }
         mover.stepRoute(dtSec);
       } else if (
-        aiState === mods.aiMod.STATES.BUILDING_ANCHORS ||
-        aiState === mods.aiMod.STATES.BUILDING_RADIAL_THREADS ||
-        aiState === mods.aiMod.STATES.BUILDING_SPIRAL_THREADS ||
-        aiState === mods.aiMod.STATES.REINFORCING_WEB ||
+        aiState === mods.aiMod.STATES.ATTACHING_SILK ||
+        aiState === mods.aiMod.STATES.BUILDING_NEST ||
+        aiState === mods.aiMod.STATES.INSPECTING_NEST ||
+        aiState === mods.aiMod.STATES.REBUILDING ||
         aiState === mods.aiMod.STATES.REPAIRING_NEST
       ) {
         mover.cancelRoute();
@@ -293,15 +332,16 @@
         }
       } else if (
         aiState === mods.aiMod.STATES.EXPLORING ||
-        aiState === mods.aiMod.STATES.SEARCHING_FOR_ANCHORS ||
-        aiState === mods.aiMod.STATES.TESTING_ANCHORS
+        aiState === mods.aiMod.STATES.SEARCHING ||
+        aiState === mods.aiMod.STATES.TESTING_SURFACE ||
+        aiState === mods.aiMod.STATES.SELECTING_ANCHORS
       ) {
         const anchors = nest.cluster.anchors || [];
         const idx = Math.floor(elapsedSec * 0.4) % Math.max(1, anchors.length);
         const pt = anchors[idx] || target;
         mover.moveTowardPoint(pt.x, pt.y, isPreview ? 44 : 68, dtSec);
       } else {
-        // IDLE / RESTING near the hub with subtle breathing/turning
+        // IDLE / RESTING / SETTLING near the hub with subtle breathing/turning
         mover.cancelRoute();
         mover.state.speed = 0;
         mover.state.angle += Math.sin(elapsedSec * 0.7) * dtSec * 0.25;
@@ -344,6 +384,9 @@
       hydrate,
       step,
       triggerThreat,
+      holdForBattle,
+      retreatFromBattle,
+      releaseFromBattle,
       notifyPointer,
       handleViewportChange,
       getSnapshot,
@@ -414,8 +457,11 @@
       scanner,
       durationMs: initialOptions.durationMs,
       sensitivity: initialOptions.sensitivity,
-      abandonMode: initialOptions.abandonMode || 'fade',
+      abandonMode: initialOptions.abandonMode || 'intact',
     });
+
+    const onExplicitClick =
+      typeof initialOptions.onExplicitClick === 'function' ? initialOptions.onExplicitClick : null;
 
     // Tiny transparent interactive hit button tracking ONLY the spider body (nameless!).
     let hitBtn = null;
@@ -471,6 +517,16 @@
       if (!alive || !opts.interactive) return;
       if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
       const pt = e && typeof e.clientX === 'number' ? { x: e.clientX, y: e.clientY } : null;
+
+      // Only explicit user clicks/keyboard activation can request a battle!
+      if (isViewport && onExplicitClick && (!e || e.type === 'click' || e.type === 'keydown')) {
+        const battleResp = onExplicitClick(pt, battleHandle);
+        if (battleResp && battleResp.started) {
+          flushSave();
+          return;
+        }
+      }
+
       if (session.triggerThreat(pt)) {
         if (opts.soundManager && typeof opts.soundManager.unlock === 'function') opts.soundManager.unlock();
         if (opts.soundManager && typeof opts.soundManager.play === 'function') {
@@ -479,6 +535,16 @@
         flushSave();
       }
     }
+
+    const battleHandle = Object.freeze({
+      getPosition: () => {
+        const s = session.getState();
+        return { x: s.spiderX, y: s.spiderY };
+      },
+      onBattleChallenge: (ptr) => session.holdForBattle(ptr),
+      onBattleRetreat: () => session.retreatFromBattle(),
+      onBattleEnd: () => session.releaseFromBattle(),
+    });
 
     function handleKey(e) {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -579,6 +645,7 @@
       host,
       canvas: svg, // compatibility alias
       triggerInteraction: handleInteract,
+      getBattleHandle: () => battleHandle,
       getState: () => session.getState(),
       update(patch = {}) {
         if (patch.paused !== undefined) opts.paused = Boolean(patch.paused);

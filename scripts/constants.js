@@ -121,6 +121,7 @@
     NOTIFIED_EVOLUTIONS: 'gemstreak_notified_evolutions',
     COMPANION_STATE: 'gemstreak_companion_state',
     SPIDER_NEST: 'gemstreak_spider_nest',
+    BATTLE_STATE: 'gemstreak_battle_state',
   });
 
   const SCHEMA_VERSION = 4; // v4: adds 12-level mythical creature evolution & behaviour settings (keeps v3 submissions/checkpoints)

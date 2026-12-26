@@ -1,20 +1,15 @@
 /**
- * GemStreak Spider — 13-State Behavioural AI State Machine.
+ * GemStreak Spider — 18-State Finite Behavioural State Machine.
  *
- * Exact required behavioural states:
- *   1. EXPLORING
- *   2. SEARCHING_FOR_ANCHORS
- *   3. TESTING_ANCHORS
- *   4. TRAVELLING
- *   5. BUILDING_ANCHORS
- *   6. BUILDING_RADIAL_THREADS
- *   7. BUILDING_SPIRAL_THREADS
- *   8. REINFORCING_WEB
- *   9. RESTING
- *  10. IDLE
- *  11. THREATENED
- *  12. ESCAPING
- *  13. REPAIRING_NEST
+ * Exact required states:
+ *  1. EXPLORING          7. DESCENDING        13. ALERT
+ *  2. SEARCHING          8. ATTACHING_SILK    14. THREATENED
+ *  3. TESTING_SURFACE    9. BUILDING_NEST     15. ESCAPING
+ *  4. SELECTING_ANCHORS 10. INSPECTING_NEST   16. SETTLING
+ *  5. CRAWLING          11. RESTING           17. REBUILDING
+ *  6. CLIMBING          12. IDLE              18. REPAIRING_NEST
+ *
+ * Never triggers battles autonomously; peaceful coexistence is the permanent default.
  */
 (function (root, factory) {
   const api = factory();
@@ -28,99 +23,126 @@
 
   const STATES = Object.freeze({
     EXPLORING: 'EXPLORING',
-    SEARCHING_FOR_ANCHORS: 'SEARCHING_FOR_ANCHORS',
-    TESTING_ANCHORS: 'TESTING_ANCHORS',
-    TRAVELLING: 'TRAVELLING',
-    BUILDING_ANCHORS: 'BUILDING_ANCHORS',
-    BUILDING_RADIAL_THREADS: 'BUILDING_RADIAL_THREADS',
-    BUILDING_SPIRAL_THREADS: 'BUILDING_SPIRAL_THREADS',
-    REINFORCING_WEB: 'REINFORCING_WEB',
+    SEARCHING: 'SEARCHING',
+    TESTING_SURFACE: 'TESTING_SURFACE',
+    SELECTING_ANCHORS: 'SELECTING_ANCHORS',
+    CRAWLING: 'CRAWLING',
+    CLIMBING: 'CLIMBING',
+    DESCENDING: 'DESCENDING',
+    ATTACHING_SILK: 'ATTACHING_SILK',
+    BUILDING_NEST: 'BUILDING_NEST',
+    INSPECTING_NEST: 'INSPECTING_NEST',
     RESTING: 'RESTING',
     IDLE: 'IDLE',
+    ALERT: 'ALERT',
     THREATENED: 'THREATENED',
     ESCAPING: 'ESCAPING',
+    SETTLING: 'SETTLING',
+    REBUILDING: 'REBUILDING',
     REPAIRING_NEST: 'REPAIRING_NEST',
   });
 
-  function mapPhaseToBuildState(phase) {
+  function mapPhaseToBuildState(phase, isRebuilding = false) {
+    if (isRebuilding && (phase === 'EXPLORE' || phase === 'OUTER_FRAME')) {
+      return STATES.REBUILDING;
+    }
     switch (phase) {
       case 'EXPLORE':
-        return STATES.SEARCHING_FOR_ANCHORS;
+        return STATES.SEARCHING;
       case 'OUTER_FRAME':
       case 'MAIN_ANCHORS':
-        return STATES.BUILDING_ANCHORS;
+        return STATES.ATTACHING_SILK;
       case 'RADIALS':
-        return STATES.BUILDING_RADIAL_THREADS;
       case 'SPIRALS':
-        return STATES.BUILDING_SPIRAL_THREADS;
+        return STATES.BUILDING_NEST;
       case 'REINFORCE':
-        return STATES.REINFORCING_WEB;
+        return STATES.INSPECTING_NEST;
       case 'FINALIZE':
         return STATES.REPAIRING_NEST;
       default:
-        return STATES.IDLE;
+        return STATES.SETTLING;
     }
   }
 
   /**
-   * Select the spider's next behavioural state from real environment/nest context.
+   * Finite state transition function driven strictly by environment, nest progress,
+   * locomotion geometry, and user disturbance (never initiates combat).
    */
   function decideNextState(ctx, rng = Math.random) {
     const {
       currentState,
-      threatened,
-      arrivedAtEscape,
-      arrivedAtTarget,
-      nest,
+      approachingCursor = false,
+      threatened = false,
+      arrivedAtEscape = false,
+      arrivedAtTarget = false,
+      nest = null,
       distToTarget = 0,
+      dyToTarget = 0,
       idleRollExpired = false,
       hasDamagedThreads = false,
+      isRebuilding = false,
     } = ctx || {};
 
-    // Threat interrupts construction/resting immediately (turn toward threat first).
+    // Explicit threat always interrupts peacefully into ALERT -> THREATENED -> ESCAPING.
     if (threatened && currentState !== STATES.THREATENED && currentState !== STATES.ESCAPING) {
       return STATES.THREATENED;
     }
-
+    if (approachingCursor && currentState !== STATES.ALERT && currentState !== STATES.THREATENED && currentState !== STATES.ESCAPING) {
+      return STATES.ALERT;
+    }
+    if (currentState === STATES.ALERT) {
+      return threatened ? STATES.THREATENED : approachingCursor ? STATES.ALERT : STATES.EXPLORING;
+    }
     if (currentState === STATES.THREATENED) {
       return STATES.ESCAPING;
     }
-
     if (currentState === STATES.ESCAPING) {
-      return arrivedAtEscape ? STATES.EXPLORING : STATES.ESCAPING;
+      return arrivedAtEscape ? (isRebuilding ? STATES.REBUILDING : STATES.SETTLING) : STATES.ESCAPING;
     }
 
-    // Active nest construction follows the real 10-minute elapsed-time blueprint.
+    // Progressive 10-minute nest construction cycle.
     if (nest && !nest.complete) {
-      const targetState = mapPhaseToBuildState(nest.phase);
-
       if (nest.phase === 'EXPLORE') {
         const sub = (nest.elapsedMs / Math.max(1, nest.durationMs)) * 600;
-        if (sub < 22) return STATES.EXPLORING;
-        if (sub < 44) return STATES.SEARCHING_FOR_ANCHORS;
-        return STATES.TESTING_ANCHORS;
+        if (isRebuilding && sub < 30) return STATES.REBUILDING;
+        if (sub < 15) return STATES.EXPLORING;
+        if (sub < 30) return STATES.SEARCHING;
+        if (sub < 46) return STATES.TESTING_SURFACE;
+        return STATES.SELECTING_ANCHORS;
       }
 
-      if (distToTarget > 26 && currentState !== targetState) {
-        return STATES.TRAVELLING;
+      if (distToTarget > 28 && currentState !== STATES.BUILDING_NEST && currentState !== STATES.ATTACHING_SILK) {
+        if (dyToTarget < -32) return STATES.CLIMBING;
+        if (dyToTarget > 32) return STATES.DESCENDING;
+        return STATES.CRAWLING;
       }
-      if (currentState === STATES.TRAVELLING && !arrivedAtTarget) {
-        return STATES.TRAVELLING;
+      if (
+        (currentState === STATES.CRAWLING || currentState === STATES.CLIMBING || currentState === STATES.DESCENDING) &&
+        !arrivedAtTarget
+      ) {
+        return currentState;
       }
-      return targetState;
+      return mapPhaseToBuildState(nest.phase, isRebuilding);
     }
 
-    // Completed nest: natural living behaviours (never repetitive loops).
+    // Completed nest: natural peaceful living behaviours.
     if (hasDamagedThreads) return STATES.REPAIRING_NEST;
-    if (!idleRollExpired && (currentState === STATES.IDLE || currentState === STATES.RESTING || currentState === STATES.EXPLORING)) {
+    if (
+      !idleRollExpired &&
+      (currentState === STATES.IDLE ||
+        currentState === STATES.RESTING ||
+        currentState === STATES.SETTLING ||
+        currentState === STATES.INSPECTING_NEST)
+    ) {
       return currentState;
     }
 
     const r = rng();
-    if (r < 0.28) return STATES.IDLE;
-    if (r < 0.5) return STATES.RESTING;
-    if (r < 0.72) return STATES.EXPLORING;
-    if (r < 0.88) return STATES.REINFORCING_WEB;
+    if (r < 0.24) return STATES.IDLE;
+    if (r < 0.44) return STATES.RESTING;
+    if (r < 0.62) return STATES.INSPECTING_NEST;
+    if (r < 0.78) return STATES.EXPLORING;
+    if (r < 0.9) return STATES.SETTLING;
     return STATES.REPAIRING_NEST;
   }
 

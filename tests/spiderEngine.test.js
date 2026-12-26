@@ -17,29 +17,36 @@ const storageMod = require('../scripts/spider/spiderStorage.js');
 const controllerMod = require('../scripts/spider/spiderController.js');
 const spiderEngine = require('../scripts/spiderEngine.js');
 
-test('all 13 required spider AI behavioural states exist and map cleanly', () => {
+test('all 18 required spider AI behavioural states exist and map cleanly', () => {
   const expected = [
     'EXPLORING',
-    'SEARCHING_FOR_ANCHORS',
-    'TESTING_ANCHORS',
-    'TRAVELLING',
-    'BUILDING_ANCHORS',
-    'BUILDING_RADIAL_THREADS',
-    'BUILDING_SPIRAL_THREADS',
-    'REINFORCING_WEB',
+    'SEARCHING',
+    'TESTING_SURFACE',
+    'SELECTING_ANCHORS',
+    'CRAWLING',
+    'CLIMBING',
+    'DESCENDING',
+    'ATTACHING_SILK',
+    'BUILDING_NEST',
+    'INSPECTING_NEST',
     'RESTING',
     'IDLE',
+    'ALERT',
     'THREATENED',
     'ESCAPING',
+    'SETTLING',
+    'REBUILDING',
     'REPAIRING_NEST',
   ];
   assert.deepEqual(Object.keys(aiMod.STATES).sort(), expected.sort());
 
-  // Threat immediately interrupts building and transitions THREATENED -> ESCAPING -> EXPLORING.
-  assert.equal(aiMod.decideNextState({ currentState: 'BUILDING_SPIRAL_THREADS', threatened: true }), 'THREATENED');
+  // Approaching cursor -> ALERT -> THREATENED -> ESCAPING -> SETTLING (never starts battle!).
+  assert.equal(aiMod.decideNextState({ currentState: 'BUILDING_NEST', approachingCursor: true }), 'ALERT');
+  assert.equal(aiMod.decideNextState({ currentState: 'ALERT', threatened: true }), 'THREATENED');
   assert.equal(aiMod.decideNextState({ currentState: 'THREATENED' }), 'ESCAPING');
   assert.equal(aiMod.decideNextState({ currentState: 'ESCAPING', arrivedAtEscape: false }), 'ESCAPING');
-  assert.equal(aiMod.decideNextState({ currentState: 'ESCAPING', arrivedAtEscape: true }), 'EXPLORING');
+  assert.equal(aiMod.decideNextState({ currentState: 'ESCAPING', arrivedAtEscape: true }), 'SETTLING');
+  assert.equal(aiMod.decideNextState({ currentState: 'ESCAPING', arrivedAtEscape: true, isRebuilding: true }), 'REBUILDING');
 });
 
 test('environment scanner finds DOM anchors, skips invisible/tiny/GemStreak nodes, and caches results', () => {

@@ -15,6 +15,7 @@
     GS.creatureArt,
     GS.creature3d,
     GS.spiderEngine,
+    GS.battleController,
     GS.creatureBehaviour,
     GS.soundManager,
     GS.storageManager
@@ -29,6 +30,7 @@
   creatureArt,
   creature3d,
   spiderEngine,
+  battleControllerMod,
   creatureBehaviour,
   soundMod,
   storageManager
@@ -43,6 +45,9 @@
   let controller = null;
   let renderer3d = null;
   let activeSpider = null;
+  let battleCtrl = null;
+  let activeCreature = null;
+  let lastSettings = {};
   let mountedTier = 1;
   let sound = null;
   let mountedCreatureId = null;
@@ -168,13 +173,9 @@
     }
   }
 
-  function unmount() {
+  function unmountCreatureOnly() {
     isMounting = false;
     flushPersist();
-    if (activeSpider) {
-      activeSpider.destroy();
-      activeSpider = null;
-    }
     if (renderer3d) {
       renderer3d.destroy();
       renderer3d = null;
@@ -183,18 +184,15 @@
       controller.destroy();
       controller = null;
     }
-    if (sound) {
-      sound.stopAmbient();
-    }
     if (mountedEl && mountedEl.parentElement) {
       mountedEl.remove();
     }
-    // Defensive cleanup in case any stray stage node survived a rapid SPA swap.
     if (typeof document !== 'undefined') {
       document.querySelectorAll(`#${STAGE_ID}`).forEach((el) => el.remove());
     }
     mountedEl = null;
     mountedCreatureId = null;
+    activeCreature = null;
 
     if (pointerListenerBound) {
       window.removeEventListener('mousemove', handlePointerProximity);
@@ -208,6 +206,102 @@
       clearTimeout(nearPointerTimer);
       nearPointerTimer = null;
     }
+  }
+
+  function unmount() {
+    if (battleCtrl) {
+      battleCtrl.destroy();
+      battleCtrl = null;
+    }
+    if (activeSpider) {
+      activeSpider.destroy();
+      activeSpider = null;
+    }
+    unmountCreatureOnly();
+    if (sound) {
+      sound.stopAmbient();
+    }
+  }
+
+  function ensureBattleController() {
+    if (!battleControllerMod || typeof battleControllerMod.createBattleController !== 'function') {
+      return null;
+    }
+    if (!battleCtrl) {
+      battleCtrl = battleControllerMod.createBattleController();
+    }
+    return battleCtrl;
+  }
+
+  function createProtectedCreatureHandle() {
+    return Object.freeze({
+      getPosition: () => {
+        if (!mountedEl || typeof mountedEl.getBoundingClientRect !== 'function') {
+          return { x: 100, y: 100 };
+        }
+        const r = mountedEl.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      },
+      requestBattleControl: () => {
+        if (!controller) return { allowed: false, reason: 'no_controller' };
+        const st = controller.getState();
+        const clickSt = controller.getClickState ? controller.getClickState() : { isPlaying: false };
+        if (st === 'EVOLVING') return { allowed: false, reason: 'evolving' };
+        if (clickSt.isPlaying) return { allowed: false, reason: 'busy' };
+        return { allowed: true, savedState: st };
+      },
+      triggerBattleSpecial: () => {
+        if (controller && typeof controller.triggerSpecialAction === 'function') {
+          controller.triggerSpecialAction();
+        }
+      },
+      triggerBattleVictory: () => {
+        if (controller && typeof controller.triggerHover === 'function') {
+          controller.triggerHover();
+        }
+      },
+      releaseBattleControl: (savedState) => {
+        if (renderer3d && savedState) {
+          renderer3d.update({ state: savedState, tier: mountedTier, isRare: false });
+        }
+      },
+    });
+  }
+
+  function ensureSpiderEcosystem(settings, snd) {
+    if (!spiderEngine || typeof spiderEngine.mount !== 'function' || typeof document === 'undefined' || !document.body) {
+      return;
+    }
+    const reducedEffects = Boolean(settings.reducedEffects);
+    const interactive = settings.creatureInteractive !== false;
+    if (activeSpider) {
+      activeSpider.update({ reducedEffects, interactive, soundManager: snd });
+      return;
+    }
+    activeSpider = spiderEngine.mount(document.body, activeCreature, {
+      mode: 'viewport',
+      reducedEffects,
+      interactive,
+      soundManager: snd,
+      abandonMode: 'intact',
+      onExplicitClick: (pointer, spiderHandle) => {
+        const bc = ensureBattleController();
+        if (!bc) return { started: false };
+        const cState = controller ? controller.getState() : null;
+        const clickSt = controller && controller.getClickState ? controller.getClickState() : { isPlaying: false };
+        return bc.requestBattleFromSpiderClick({
+          explicitSpiderClick: true,
+          creature: activeCreature,
+          creatureVisible: lastSettings.creatureVisible !== false,
+          isPreviewMode: false,
+          isEvolving: cState === 'EVOLVING',
+          isProtectedInteraction: Boolean(clickSt.isPlaying),
+          creatureHandle: createProtectedCreatureHandle(),
+          spiderHandle,
+          pointer,
+        });
+      },
+    });
   }
 
   /**
@@ -285,28 +379,19 @@
     const interactive = settings.creatureInteractive !== false;
 
     const snd = ensureSound(settings);
+    lastSettings = settings;
+    activeCreature = creature;
 
-    // Persistent Shadow DOM Spider AI & 10-minute Dynamic Nest Builder (inhabits all LeetCode pages).
+    // Always mount the single independent living Shadow DOM Spider ecosystem so it
+    // peacefully coexists with the equipped mythical creature (zero automatic battles!).
+    ensureSpiderEcosystem(settings, snd);
+
+    // If the equipped creature IS the spider species, avoid spawning a duplicate spider instance.
     if (creature.specialEngine === 'web_weaver') {
-      if (activeSpider && mountedCreatureId === creature.id) {
-        activeSpider.update({ reducedEffects, interactive, soundManager: snd });
-        return;
-      }
-      if (!document.body) {
-        document.addEventListener('DOMContentLoaded', () => syncStage(evolution, settings, pathname), { once: true });
-        return;
-      }
-      unmount();
-      if (spiderEngine && typeof spiderEngine.mount === 'function') {
-        activeSpider = spiderEngine.mount(document.body, creature, {
-          mode: 'viewport',
-          reducedEffects,
-          interactive,
-          soundManager: snd,
-        });
-        mountedCreatureId = creature.id;
-        return;
-      }
+      unmountCreatureOnly();
+      activeCreature = creature;
+      mountedCreatureId = creature.id;
+      return;
     }
 
     // Preserve the SAME living creature instance across SPA route transitions!
@@ -332,7 +417,8 @@
       }
       // Guard against race if another sync mounted the same creature during async read.
       if (mountedEl && mountedCreatureId === creature.id && controller) return;
-      unmount();
+      unmountCreatureOnly();
+      activeCreature = creature;
 
       const stage = document.createElement('aside');
       stage.id = STAGE_ID;
