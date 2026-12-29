@@ -14,10 +14,6 @@
     GS.creatures,
     GS.creatureArt,
     GS.creature3d,
-    GS.spiderEngine,
-    GS.battleController,
-    GS.ecosystemController,
-    GS.battleAnimation,
     GS.creatureBehaviour,
     GS.soundManager,
     GS.storageManager
@@ -31,10 +27,6 @@
   creaturesMod,
   creatureArt,
   creature3d,
-  spiderEngine,
-  battleControllerMod,
-  ecosystemControllerMod,
-  battleAnimationMod,
   creatureBehaviour,
   soundMod,
   storageManager
@@ -48,12 +40,7 @@
   let mountedEl = null;
   let controller = null;
   let renderer3d = null;
-  let activeSpider = null;
-  let battleCtrl = null;
-  let ecoCtrl = null;
-  let ecoAnimator = null;
   let activeCreature = null;
-  let lastSettings = {};
   let mountedTier = 1;
   let sound = null;
   let mountedCreatureId = null;
@@ -215,137 +202,10 @@
   }
 
   function unmount() {
-    if (ecoCtrl) {
-      ecoCtrl.destroy();
-      ecoCtrl = null;
-    }
-    if (ecoAnimator) {
-      ecoAnimator.destroy();
-      ecoAnimator = null;
-    }
-    if (battleCtrl) {
-      battleCtrl.destroy();
-      battleCtrl = null;
-    }
-    if (activeSpider) {
-      activeSpider.destroy();
-      activeSpider = null;
-    }
     unmountCreatureOnly();
     if (sound) {
       sound.stopAmbient();
     }
-  }
-
-  function ensureEcosystemController() {
-    if (!ecosystemControllerMod || typeof ecosystemControllerMod.createEcosystemController !== 'function') {
-      return null;
-    }
-    if (!ecoCtrl) {
-      if (!ecoAnimator && battleAnimationMod && typeof document !== 'undefined' && document.body) {
-        ecoAnimator = battleAnimationMod.createAnimator(document.body);
-      }
-      ecoCtrl = ecosystemControllerMod.createEcosystemController({
-        preferredSpiderCorner: 'tr',
-        preferredCreatureCorner: 'br',
-        animator: ecoAnimator,
-      });
-    }
-    return ecoCtrl;
-  }
-
-  function createDiscoveryCreatureHandle() {
-    let savedLeft = '';
-    let savedTop = '';
-    let savedRight = '';
-    let savedBottom = '';
-    let savedMoveDur = '';
-    return Object.freeze({
-      getPosition: () => {
-        if (!mountedEl || typeof mountedEl.getBoundingClientRect !== 'function') {
-          return { x: 1000, y: 560 };
-        }
-        const r = mountedEl.getBoundingClientRect();
-        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      },
-      requestDiscoveryControl: () => {
-        if (!controller) return { allowed: false, reason: 'no_controller' };
-        const st = controller.getState();
-        if (st === 'EVOLVING') return { allowed: false, reason: 'evolving' };
-        if (mountedEl) {
-          savedLeft = mountedEl.style.left;
-          savedTop = mountedEl.style.top;
-          savedRight = mountedEl.style.right;
-          savedBottom = mountedEl.style.bottom;
-          savedMoveDur = mountedEl.style.getPropertyValue('--gs-move-dur');
-        }
-        return { allowed: true, savedState: st };
-      },
-      setPosition: (x, y, facing, phase) => {
-        if (!mountedEl) return;
-        // Disable CSS transition while discovery engine drives smooth frame-by-frame motion.
-        mountedEl.style.setProperty('--gs-move-dur', '0ms');
-        mountedEl.style.right = 'auto';
-        mountedEl.style.bottom = 'auto';
-        mountedEl.style.left = `${Math.round(x - 64)}px`;
-        mountedEl.style.top = `${Math.round(y - 64)}px`;
-        const actor = mountedEl.querySelector('.gs-creature-actor');
-        if (actor && facing) actor.style.setProperty('--gs-facing', String(facing));
-        if (renderer3d) {
-          const animState =
-            phase === 'SEARCHING' || phase === 'RETURNING'
-              ? activeCreature && activeCreature.locomotion === 'flyer'
-                ? 'FLYING'
-                : 'WALKING'
-              : phase === 'CONFRONTING'
-                ? 'SPECIAL_ACTION'
-                : phase === 'DISCOVERING_NEST'
-                  ? 'OBSERVING'
-                  : 'IDLE';
-          renderer3d.update({ state: animState, tier: mountedTier });
-        }
-      },
-      triggerConfrontation: () => {
-        if (controller && typeof controller.triggerSpecialAction === 'function') {
-          controller.triggerSpecialAction();
-        }
-      },
-      restoreAfterDiscovery: (savedState) => {
-        if (mountedEl) {
-          if (savedMoveDur) mountedEl.style.setProperty('--gs-move-dur', savedMoveDur);
-          else mountedEl.style.removeProperty('--gs-move-dur');
-          mountedEl.style.left = savedLeft;
-          mountedEl.style.top = savedTop;
-          mountedEl.style.right = savedRight;
-          mountedEl.style.bottom = savedBottom;
-        }
-        if (renderer3d && savedState) {
-          renderer3d.update({ state: savedState, tier: mountedTier, isRare: false });
-        }
-      },
-    });
-  }
-
-  function ensureSpiderEcosystem(settings, snd) {
-    if (!spiderEngine || typeof spiderEngine.mount !== 'function' || typeof document === 'undefined' || !document.body) {
-      return;
-    }
-    const reducedEffects = Boolean(settings.reducedEffects);
-    const interactive = settings.creatureInteractive !== false;
-    if (activeSpider) {
-      activeSpider.update({ reducedEffects, interactive, soundManager: snd });
-      return;
-    }
-    const ec = ensureEcosystemController();
-    const corners = ec ? ec.getAssignedCorners() : { spiderCorner: 'tr', creatureCorner: 'br' };
-    activeSpider = spiderEngine.mount(document.body, null, {
-      mode: 'viewport',
-      preferredCorner: corners.spiderCorner,
-      abandonMode: 'fade',
-      reducedEffects,
-      interactive,
-      soundManager: snd,
-    });
   }
 
   /**
@@ -423,20 +283,7 @@
     const interactive = settings.creatureInteractive !== false;
 
     const snd = ensureSound(settings);
-    lastSettings = settings;
     activeCreature = creature;
-
-    // Always mount the single independent living Shadow DOM Spider ecosystem so it
-    // peacefully coexists with the equipped mythical creature (zero automatic battles!).
-    ensureSpiderEcosystem(settings, snd);
-
-    // If the equipped creature IS the spider species, avoid spawning a duplicate spider instance.
-    if (creature.specialEngine === 'web_weaver') {
-      unmountCreatureOnly();
-      activeCreature = creature;
-      mountedCreatureId = creature.id;
-      return;
-    }
 
     // Preserve the SAME living creature instance across SPA route transitions!
     if (mountedEl && mountedCreatureId === creature.id && controller) {
@@ -548,22 +395,6 @@
         }
         clickDelayTimer = setTimeout(() => {
           clickDelayTimer = null;
-          // Explicit click on the equipped MYTHICAL CREATURE initiates spider discovery!
-          const ec = ensureEcosystemController();
-          if (ec && activeSpider && typeof activeSpider.getBattleHandle === 'function') {
-            const cState = controller ? controller.getState() : null;
-            const started = ec.handleCreatureClick({
-              explicitCreatureClick: true,
-              creature: activeCreature,
-              creatureVisible: lastSettings.creatureVisible !== false,
-              isPreviewMode: false,
-              isEvolving: cState === 'EVOLVING',
-              isProtectedInteraction: false,
-              creatureHandle: createDiscoveryCreatureHandle(),
-              spiderHandle: activeSpider.getBattleHandle(),
-            });
-            if (started && started.started) return;
-          }
           if (controller) controller.triggerInteractionEvent('single_click');
         }, 220);
       };
@@ -624,7 +455,6 @@
   }
 
   function setPaused(paused) {
-    if (activeSpider) activeSpider.update({ paused });
     if (controller) controller.setPaused(paused);
     if (renderer3d) renderer3d.update({ paused });
     if (sound && paused) sound.stopAmbient();
